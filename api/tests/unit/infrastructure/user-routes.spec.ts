@@ -1,11 +1,11 @@
+import { makeHttpDependencies } from '../../utils/factories';
 import { buildApp } from '../../../src/infrastructure/http/app';
 import { UserRole } from '../../../src/domain/user';
 import { ConflictError, UnprocessableEntityError } from '../../../src/shared/errors';
 
 function makeSut() {
-  const createUser = { execute: jest.fn() };
-  const app = buildApp({ checkDatabase: async () => {}, createUser });
-  return { app, createUser };
+  const dependencies = makeHttpDependencies();
+  return { app: buildApp(dependencies), createUser: dependencies.createUser };
 }
 
 describe('POST /users', () => {

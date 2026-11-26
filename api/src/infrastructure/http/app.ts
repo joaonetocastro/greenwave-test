@@ -10,11 +10,13 @@ import {
 import { healthRoutes } from './routes/health';
 import { errorHandler } from './middlewares/error-handler';
 import { userRoutes } from './routes/users';
-import { CreateUserUSecase } from '../../application/user/create-user';
+import { LoginUserUseCase } from '../../application/user/login-user';
+import { CreateUserUsecase } from '../../application/user/create-user';
 
-export function buildApp({ checkDatabase, createUser }: {
+export function buildApp({ checkDatabase, createUser, loginUser }: {
   checkDatabase: () => Promise<unknown>;
-  createUser: Pick<CreateUserUSecase, 'execute'>;
+  createUser: Pick<CreateUserUsecase, 'execute'>;
+  loginUser: Pick<LoginUserUseCase, 'execute'>;
 }) {
   const app = Fastify();
   app.setErrorHandler(errorHandler);
@@ -28,6 +30,6 @@ export function buildApp({ checkDatabase, createUser }: {
   app.register(swaggerUI, { routePrefix: '/docs' });
 
   app.register(healthRoutes, { checkDatabase });
-  app.register(userRoutes, { createUser });
+  app.register(userRoutes, { createUser, loginUser });
   return app;
 }

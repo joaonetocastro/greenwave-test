@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+
+dotenv.config({ path: '.env.dev', quiet: true });
 import { createContainer } from '../container';
 import { logger } from '../../shared/logger';
 

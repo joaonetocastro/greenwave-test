@@ -1,3 +1,4 @@
+import { makeHttpDependencies } from '../../utils/factories';
 import { z } from 'zod';
 import { buildApp } from '../../../src/infrastructure/http/app';
 import { AppError } from '../../../src/shared/errors/app-error';
@@ -9,7 +10,7 @@ import { ConflictError } from '../../../src/shared/errors/conflict-error';
 import { UnprocessableEntityError } from '../../../src/shared/errors/unprocessable-entity-error';
 
 function makeSut() {
-  const app = buildApp({ checkDatabase: async () => {}, createUser: { execute: jest.fn() } });
+  const app = buildApp(makeHttpDependencies());
   app.get('/app-error', async () => { throw new AppError('Recurso não encontrado', 404); });
   app.get('/unexpected-error', async () => { throw new Error('detalhe interno'); });
   app.post('/validation', { schema: { body: z.object({ name: z.string() }) } }, async () => ({ ok: true }));
@@ -51,7 +52,7 @@ describe('erros HTTP da aplicação', () => {
     [ConflictError, 409],
     [UnprocessableEntityError, 422],
   ])('responde com o status %s e mensagem informada', async (ErrorClass, status) => {
-    const app = buildApp({ checkDatabase: async () => {}, createUser: { execute: jest.fn() } });
+    const app = buildApp(makeHttpDependencies());
     app.get('/error', async () => { throw new ErrorClass('Mensagem personalizada'); });
     const response = await app.inject({ method: 'GET', url: '/error' });
     expect(response.statusCode).toBe(status);

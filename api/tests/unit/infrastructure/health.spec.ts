@@ -1,10 +1,10 @@
+import { makeHttpDependencies } from '../../utils/factories';
 import { buildApp } from '../../../src/infrastructure/http/app';
 
 function makeSut(databaseAvailable = true) {
-  const checkDatabase = jest.fn().mockImplementation(async () => {
-    if (!databaseAvailable) throw new Error('database unavailable');
-  });
-  return { app: buildApp({ checkDatabase, createUser: { execute: jest.fn() } }), checkDatabase };
+  const dependencies = makeHttpDependencies();
+  if (!databaseAvailable) dependencies.checkDatabase.mockRejectedValue(new Error('database unavailable'));
+  return { app: buildApp(dependencies), checkDatabase: dependencies.checkDatabase };
 }
 
 describe('healthcheck', () => {

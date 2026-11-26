@@ -10,11 +10,11 @@ Na pasta `api`, execute:
 docker compose up --build
 ```
 
-O Compose aguarda o PostgreSQL ficar disponível, instala as dependências com `npm ci`, gera o cliente Prisma e aplica as migrações existentes antes de iniciar a API; se a aplicação das migrações falhar, a API não inicia. A API estará disponível em `http://localhost:3000`. Alterações em `src` reiniciam o servidor automaticamente. Após alterar dependências, o schema ou as migrações do Prisma, reinicie a API com `docker compose up -d --force-recreate api` para instalar as dependências, gerar o cliente e aplicar as migrações novamente. Para encerrar, execute `docker compose down`. Os dados do PostgreSQL ficam em um volume Docker.
+O Compose carrega as variáveis de `.env.dev` e usa o hostname `postgres` para a conexão entre contêineres. Ele aguarda o PostgreSQL ficar disponível, instala as dependências com `npm ci`, gera o cliente Prisma e aplica as migrações existentes antes de iniciar a API; se a aplicação das migrações falhar, a API não inicia. A API estará disponível em `http://localhost:3000`. Alterações em `src` reiniciam o servidor automaticamente. Após alterar dependências, o schema ou as migrações do Prisma, reinicie a API com `docker compose up -d --force-recreate api` para instalar as dependências, gerar o cliente e aplicar as migrações novamente. Para encerrar, execute `docker compose down`. Os dados do PostgreSQL ficam em um volume Docker.
 
 ## Executar localmente
 
-Requisitos: Node.js 24.9 ou superior, npm e PostgreSQL. O arquivo `.env` versionado contém credenciais de desenvolvimento local. Para iniciar apenas o banco pelo Docker e executar a API localmente:
+Requisitos: Node.js 24.9 ou superior, npm e PostgreSQL. O arquivo `.env.dev` versionado contém credenciais e `JWT_SECRET` apenas para desenvolvimento local; em outros ambientes, defina um segredo privado e forte. Para iniciar apenas o banco pelo Docker e executar a API localmente:
 
 ```bash
 docker compose up -d postgres
@@ -43,6 +43,7 @@ O projeto inteiro é montado no contêiner, enquanto `node_modules` fica em um v
 
 - Documentação OpenAPI (Swagger UI): http://localhost:3000/docs
 - Especificação OpenAPI em JSON: http://localhost:3000/docs/json
+- `POST /login`: autentica com `username` e `password` e retorna um JWT válido por três dias.
 - `POST /users`: cria um usuário com `username`, `password` e `role` opcional (`COMMON_USER` ou `ADMIN`) no corpo JSON; o padrão é `COMMON_USER`.
 - `GET /health/live`: verifica se o processo está ativo.
 - `GET /health/ready`: verifica a conexão com o PostgreSQL; retorna 503 se estiver indisponível.
