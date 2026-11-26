@@ -6,7 +6,7 @@
     "dev": "tsx watch src/infrastructure/http/server.ts",
     "build": "tsc",
     "start": "node dist/src/infrastructure/http/server.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand .",
     "prisma:generate": "prisma generate"
   },
   "keywords": [],
@@ -17,6 +17,7 @@
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
     "@prisma/client": "6.19.3",
+    "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
     "fastify-zod-openapi": "^5.7.0",
@@ -24,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
     "jest": "^30.5.2",

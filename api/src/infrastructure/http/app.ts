@@ -9,8 +9,13 @@ import {
 } from 'fastify-zod-openapi';
 import { healthRoutes } from './routes/health';
 import { errorHandler } from './middlewares/error-handler';
+import { userRoutes } from './routes/users';
+import { CreateUserUSecase } from '../../application/user/create-user';
 
-export function buildApp(checkDatabase: () => Promise<unknown>) {
+export function buildApp({ checkDatabase, createUser }: {
+  checkDatabase: () => Promise<unknown>;
+  createUser: Pick<CreateUserUSecase, 'execute'>;
+}) {
   const app = Fastify();
   app.setErrorHandler(errorHandler);
   app.setValidatorCompiler(validatorCompiler);
@@ -23,5 +28,6 @@ export function buildApp(checkDatabase: () => Promise<unknown>) {
   app.register(swaggerUI, { routePrefix: '/docs' });
 
   app.register(healthRoutes, { checkDatabase });
+  app.register(userRoutes, { createUser });
   return app;
 }

@@ -1,10 +1,10 @@
-import { buildApp } from '../src/infrastructure/http/app';
+import { buildApp } from '../../../src/infrastructure/http/app';
 
 function makeSut(databaseAvailable = true) {
   const checkDatabase = jest.fn().mockImplementation(async () => {
     if (!databaseAvailable) throw new Error('database unavailable');
   });
-  return { app: buildApp(checkDatabase), checkDatabase };
+  return { app: buildApp({ checkDatabase, createUser: { execute: jest.fn() } }), checkDatabase };
 }
 
 describe('healthcheck', () => {

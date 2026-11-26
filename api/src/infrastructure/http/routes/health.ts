@@ -8,11 +8,11 @@ export const healthRoutes: FastifyPluginAsync<{
   const response = z.object({ status: z.string() });
 
   app.get('/health/live', {
-    schema: { description: 'Verifica se o processo está ativo', response: { 200: response } },
+    schema: { tags: ['Healthcheck'], description: 'Verifica se o processo está ativo', response: { 200: response } },
   }, async () => ({ status: 'ok' }));
 
   app.get('/health/ready', {
-    schema: { description: 'Verifica a conexão com o dependencias externas', response: { 200: response, 503: response } },
+    schema: { tags: ['Healthcheck'], description: 'Verifica a conexão com o dependencias externas', response: { 200: response, 503: response } },
   }, async (_request, reply) => {
     try {
       await checkDatabase();
