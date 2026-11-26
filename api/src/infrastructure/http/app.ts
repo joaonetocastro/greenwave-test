@@ -8,9 +8,11 @@ import {
   validatorCompiler,
 } from 'fastify-zod-openapi';
 import { healthRoutes } from './routes/health';
+import { errorHandler } from './middlewares/error-handler';
 
 export function buildApp(checkDatabase: () => Promise<unknown>) {
   const app = Fastify();
+  app.setErrorHandler(errorHandler);
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.register(fastifyZodOpenApiPlugin);
