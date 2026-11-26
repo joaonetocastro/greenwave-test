@@ -1,3 +1,7 @@
+import { RoomRepository } from '../../src/application/ports/room-repository';
+import { CreateRoomUsecase } from '../../src/application/room/create-room';
+import { UpdateRoomUsecase } from '../../src/application/room/update-room';
+import { ListRoomsUsecase } from '../../src/application/room/list-rooms';
 import { IUserRepository } from '../../src/application/ports/user-repository';
 import { PasswordCrypt } from '../../src/application/ports/password-crypt';
 import { TokenService } from '../../src/application/ports/token-service';
@@ -18,8 +22,16 @@ export function makeTokenServiceMock(): jest.Mocked<TokenService> {
 
 export function makeHttpDependencies() {
   return {
+    createRoom: { execute: jest.fn<ReturnType<CreateRoomUsecase['execute']>, Parameters<CreateRoomUsecase['execute']>>() },
+    updateRoom: { execute: jest.fn<ReturnType<UpdateRoomUsecase['execute']>, Parameters<UpdateRoomUsecase['execute']>>() },
+    listRooms: { execute: jest.fn<ReturnType<ListRoomsUsecase['execute']>, Parameters<ListRoomsUsecase['execute']>>() },
+    auth: jest.fn(async () => {}),
     checkDatabase: jest.fn<Promise<unknown>, []>().mockResolvedValue(undefined),
     createUser: { execute: jest.fn<ReturnType<CreateUserUsecase['execute']>, Parameters<CreateUserUsecase['execute']>>() },
     loginUser: { execute: jest.fn<ReturnType<LoginUserUseCase['execute']>, Parameters<LoginUserUseCase['execute']>>() },
   };
+}
+
+export function makeRoomRepositoryMock(): jest.Mocked<RoomRepository> {
+  return { create: jest.fn(), update: jest.fn(), list: jest.fn() };
 }

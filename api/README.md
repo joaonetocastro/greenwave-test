@@ -45,7 +45,12 @@ O projeto inteiro é montado no contêiner, enquanto `node_modules` fica em um v
 - Especificação OpenAPI em JSON: http://localhost:3000/docs/json
 - `POST /login`: autentica com `username` e `password` e retorna um JWT válido por três dias.
 - `POST /users`: cria um usuário com `username`, `password` e `role` opcional (`COMMON_USER` ou `ADMIN`) no corpo JSON; o padrão é `COMMON_USER`.
+- `GET /rooms?limit=10&offset=0`: lista salas (incluindo inativas), com paginação; requer autenticação.
+- `POST /rooms`: cria uma sala com `name`, `capacity`, `location` e `active` opcional; requer administrador.
+- `PATCH /rooms/:id`: edita nome, capacidade, localização ou status `active` (use `false` para desativar); requer administrador.
 - `GET /health/live`: verifica se o processo está ativo.
 - `GET /health/ready`: verifica a conexão com o PostgreSQL; retorna 503 se estiver indisponível.
+
+Nas rotas de salas, envie `Authorization: Bearer <token>` usando o JWT retornado pelo login. O cadastro ainda permite que qualquer pessoa escolha `ADMIN`; portanto, a autorização por perfil não protege contra a criação pública de administradores.
 
 O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servidor HTTP, as rotas e o espaço para middlewares ficam em `src/infrastructure/http`. A criação de usuário utiliza o repositório Prisma e armazena a senha como hash bcrypt.
