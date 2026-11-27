@@ -11,7 +11,7 @@ const userId = '5e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8';
 const roomId = '6e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8';
 const input = { roomId, userId, startAt: new Date('2030-01-01T10:00:00Z'), endAt: new Date('2030-01-01T11:00:00Z') };
 function makeSut() {
-  const repo: jest.Mocked<ReservationRepository> = { roomIsActive: jest.fn().mockResolvedValue(true), hasConflict: jest.fn().mockResolvedValue(false), create: jest.fn(), list: jest.fn().mockResolvedValue({ reservations: [], total: 0 }) };
+  const repo: jest.Mocked<ReservationRepository> = { listActiveIntervals: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), hasConflict: jest.fn().mockResolvedValue(false), create: jest.fn(), list: jest.fn().mockResolvedValue({ reservations: [], total: 0 }) };
   const tokens = new JwtTokenService('secret-test');
   const app = buildApp({ ...makeHttpDependencies(), createReservation: new CreateReservationUsecase(repo), listReservations: new ListReservationsUsecase(repo), auth: authenticate(tokens) });
   const token = (role: UserRole) => `Bearer ${tokens.encode({ sub: userId, role })}`;
@@ -56,6 +56,13 @@ describe('reservas', () => {
     repo.hasConflict.mockResolvedValue(true);
     const response = await app.inject({ method: 'POST', url: '/reservations', headers: { authorization: token(UserRole.COMMON_USER) }, payload: { roomId, startAt: input.startAt.toISOString(), endAt: input.endAt.toISOString() } });
     expect(response.statusCode).toBe(409);
+    expect(repo.create).not.toHaveBeenCalled();
+    await app.close();
+  });
+  it('retorna 400 para reserva fora da janela de Brasília', async () => {
+    const { app, repo, token } = makeSut();
+    const response = await app.inject({ method: 'POST', url: '/reservations', headers: { authorization: token(UserRole.COMMON_USER) }, payload: { roomId, startAt: '2030-01-01T09:59:59Z', endAt: '2030-01-01T11:00:00Z' } });
+    expect(response.statusCode).toBe(400);
     expect(repo.create).not.toHaveBeenCalled();
     await app.close();
   });

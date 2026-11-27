@@ -1,5 +1,5 @@
 import { BadRequestError, ForbiddenError } from '../../../src/shared/errors';
-import { validateIsBoolean, validateIsString, validateIsUUID, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength, validateIsDate, validateIsDateGreaterThan } from '../../../src/shared/validators';
+import { validateIsBoolean, validateIsString, validateIsUUID, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength, validateIsDate, validateIsDateGreaterThan, validateMatchesRegex } from '../../../src/shared/validators';
 
 describe('validadores', () => {
   const error = new BadRequestError('Valor inválido');
@@ -49,6 +49,13 @@ describe('validadores', () => {
     expect(() => validateIsDateGreaterThan(end, start, error)).not.toThrow();
     expect(() => validateIsDateGreaterThan(start, start, error)).toThrow(error);
     expect(() => validateIsDateGreaterThan(start, end, error)).toThrow(error);
+  });
+
+  it('valida expressão regular sem depender do estado de expressões globais', () => {
+    const regex = /^\d{4}-\d{2}-\d{2}$/g;
+    expect(() => validateMatchesRegex('2030-01-01', regex, error)).not.toThrow();
+    expect(() => validateMatchesRegex('2030-01-01', regex, error)).not.toThrow();
+    expect(() => validateMatchesRegex('01/01/2030', regex, error)).toThrow(error);
   });
 
   it('valida limites de tamanho da string', () => {

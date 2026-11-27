@@ -46,6 +46,7 @@ O projeto inteiro é montado no contêiner, enquanto `node_modules` fica em um v
 - `POST /login`: autentica com `username` e `password` e retorna um JWT válido por três dias.
 - `POST /users`: cria um usuário com `username`, `password` e `role` opcional (`COMMON_USER` ou `ADMIN`) no corpo JSON; o padrão é `COMMON_USER`.
 - `GET /rooms?limit=10&offset=0`: lista salas (incluindo inativas), com paginação; requer autenticação.
+- `GET /rooms/:id/availability?day=2030-01-01`: retorna intervalos livres entre 07:00 e 20:00 no dia informado, no fuso `America/Sao_Paulo`, sem dados dos usuários; requer autenticação. Salas inativas retornam `active: false` e lista vazia; salas inexistentes retornam 404. Os intervalos incluem `startAt` e excluem `endAt`.
 - `POST /rooms`: cria uma sala com `name`, `capacity`, `location` e `active` opcional; requer administrador.
 - `PATCH /rooms/:id`: edita nome, capacidade, localização ou status `active` (use `false` para desativar); requer administrador.
 - `GET /health/live`: verifica se o processo está ativo.
@@ -57,9 +58,9 @@ O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servi
 
 ### Reservas
 
-- `POST /reservations`: autenticado; recebe `roomId`, `startAt` e `endAt` (datas ISO 8601 com fuso). A reserva pertence ao usuário do token. Uma sala inativa não aceita novas reservas.
+- `POST /reservations`: autenticado; recebe `roomId`, `startAt` e `endAt` (datas ISO 8601 com fuso). A reserva pertence ao usuário do token. Uma sala inativa não aceita novas reservas. O início e o fim devem estar no mesmo dia, entre 07:00 e 20:00 no fuso `America/Sao_Paulo` (inclusive).
 - `GET /reservations?limit=10&offset=0`: o usuário comum lista suas próprias reservas. O administrador lista todas. Ambos podem combinar os filtros `roomId`, `userId`, `startAt` e `endAt`; para usuários comuns, filtrar outro usuário retorna HTTP 403. O intervalo de datas seleciona reservas que o interceptam; limites que apenas se tocam não contam como interseção. Os resultados incluem reservas ativas e canceladas, cada uma com os dados completos da sala no campo `room`.
 
 A migration habilita `btree_gist` e cria uma constraint de exclusão no PostgreSQL para a sala e o intervalo `(startAt, endAt]` de reservas ativas. A aplicação consulta conflitos antes da inserção para fornecer uma resposta rápida; a constraint garante a integridade mesmo com requisições simultâneas, e uma violação identificada é convertida em HTTP 409. Intervalos consecutivos são permitidos. A aplicação da migration requer permissão para instalar a extensão.
 
-A criação de reservas ainda não implementa as regras de horário no passado, duração, janela diária e limite de reservas por usuário descritas no `TODO.md`; cancelamento e disponibilidade também permanecem pendentes.
+A criação de reservas ainda não implementa as regras de horário no passado, duração e limite de reservas por usuário descritas no `TODO.md`; cancelamento também permanece pendente.

@@ -8,6 +8,10 @@ export function validateIsString(value: unknown, error: Error): asserts value is
   if (typeof value !== 'string') throw error;
 }
 
+export function validateMatchesRegex(value: string, regex: RegExp, error: Error): void {
+  if (!new RegExp(regex.source, regex.flags).test(value)) throw error;
+}
+
 export function validateNotUndefined<T>(value: T, error: Error): asserts value is Exclude<T, undefined> {
   if (value === undefined) throw error;
 }

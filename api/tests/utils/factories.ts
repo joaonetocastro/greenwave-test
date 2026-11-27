@@ -22,6 +22,7 @@ export function makeTokenServiceMock(): jest.Mocked<TokenService> {
 
 export function makeHttpDependencies() {
   return {
+    roomAvailability: { execute: jest.fn() },
     createReservation: { execute: jest.fn() },
     listReservations: { execute: jest.fn() },
     createRoom: { execute: jest.fn<ReturnType<CreateRoomUsecase['execute']>, Parameters<CreateRoomUsecase['execute']>>() },

@@ -1,3 +1,4 @@
+import { isWithinBusinessHours } from './business-hours';
 import { validateIsDate, validateIsDateGreaterThan } from '../../shared/validators';
 import { ReservationInput, ReservationRepository } from '../ports/reservation-repository';
 import { BadRequestError, ConflictError, NotFoundError } from '../../shared/errors';
@@ -18,5 +19,6 @@ export class CreateReservationUsecase {
     validateIsDate(input.startAt, error);
     validateIsDate(input.endAt, error);
     validateIsDateGreaterThan(input.endAt, input.startAt, error);
+    if (!isWithinBusinessHours(input.startAt, input.endAt)) throw new BadRequestError('A reserva deve ocorrer no mesmo dia, entre 07:00 e 20:00 no horário de Brasília');
   }
 }

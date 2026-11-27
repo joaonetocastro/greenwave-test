@@ -8,6 +8,9 @@ export class PrismaReservationRepository implements ReservationRepository {
     const room = await this.prisma.room.findUnique({ where: { id }, select: { active: true } });
     return room?.active ?? null;
   }
+  async listActiveIntervals(roomId: string, startAt: Date, endAt: Date) {
+    return this.prisma.reservation.findMany({ where: { roomId, status: 'ACTIVE', startAt: { lt: endAt }, endAt: { gt: startAt } }, select: { startAt: true, endAt: true }, orderBy: [{ startAt: 'asc' }, { id: 'asc' }] });
+  }
   async hasConflict(input: ReservationInput) {
     return (await this.prisma.reservation.count({ where: { roomId: input.roomId, status: 'ACTIVE', startAt: { lt: input.endAt }, endAt: { gt: input.startAt } } })) > 0;
   }

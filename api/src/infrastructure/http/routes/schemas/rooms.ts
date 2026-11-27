@@ -17,3 +17,7 @@ export type RoomQuery = z.infer<typeof query>;
 export const createRoomSchema = { tags: ['Room'], description: 'Cria uma sala', security, body: createBody, response: { 201: room, ...errors } };
 export const updateRoomSchema = { tags: ['Room'], description: 'Edita uma sala', security, params, body: updateBody, response: { 200: room, ...errors } };
 export const listRoomsSchema = { tags: ['Room'], description: 'Lista salas com paginação', security, querystring: query, response: { 200: z.object({ rooms: z.array(room), total: z.number(), limit: z.number(), offset: z.number() }), ...errors } };
+
+const availabilityQuery = z.object({ day: z.iso.date() }).strict();
+export type AvailabilityQuery = z.infer<typeof availabilityQuery>;
+export const roomAvailabilitySchema = { tags: ['Room'], description: 'Intervalos disponíveis entre 07:00 e 20:00 no horário de Brasília', security, params, querystring: availabilityQuery, response: { 200: z.object({ roomId: z.uuid(), day: z.iso.date(), active: z.boolean(), available: z.array(z.object({ startAt: z.date(), endAt: z.date() })) }), ...errors } };
