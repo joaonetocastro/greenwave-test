@@ -10,7 +10,7 @@ function makeSut() {
 afterEach(() => jest.restoreAllMocks());
 
 it.each([
-  ['/health/live?source=test&limit=10', 200],
+  ['/docs/json?source=test&limit=10', 200],
   ['/rota-inexistente?source=test', 404],
 ])('registra método, URL, resposta e duração de %s', async (url, statusCode) => {
   const { app, log } = makeSut();
@@ -21,6 +21,17 @@ it.each([
       method: 'GET', url, statusCode, durationMs: expect.any(Number),
     });
     expect(JSON.stringify(log.mock.calls)).not.toContain('Bearer secret');
+  } finally {
+    await app.close();
+  }
+});
+
+
+it.each(['/health/live', '/health/ready?source=probe'])('não registra acesso ao healthcheck %s', async (url) => {
+  const { app, log } = makeSut();
+  try {
+    expect((await app.inject({ method: 'GET', url })).statusCode).toBe(200);
+    expect(log).not.toHaveBeenCalled();
   } finally {
     await app.close();
   }

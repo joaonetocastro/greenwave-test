@@ -43,7 +43,7 @@ O projeto inteiro é montado no contêiner, enquanto `node_modules` fica em um v
 
 Os casos de uso registram falhas inesperadas em JSON, com o nome da operação e o tipo do erro. Falhas inesperadas nas requisições também são registradas pelo tratamento centralizado de erros. Configure `LOG_LEVEL` para ajustar a verbosidade (padrão: `info`). Os eventos da aplicação podem incluir identificadores e contagens, mas não incluem senhas, tokens ou mensagens de erro de dependências.
 
-Cada resposta HTTP gera um log em nível `info` com horário, método, URL incluindo query string, código de resposta e tempo de processamento em milissegundos. Os parâmetros da query são registrados como recebidos; evite enviar dados sensíveis neles.
+Cada resposta HTTP, exceto as rotas de healthcheck, gera um log em nível `info` com horário, método, URL incluindo query string, código de resposta e tempo de processamento em milissegundos. Os parâmetros da query são registrados como recebidos; evite enviar dados sensíveis neles.
 
 ## Rotas
 
