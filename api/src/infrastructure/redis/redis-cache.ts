@@ -9,7 +9,6 @@ export class RedisCache implements Cache {
     else await this.redis.set(key, value, 'PX', ttlMs);
   }
   async delete(key: string): Promise<void> { await this.redis.del(key); }
-
   async incrementWithExpiry(key: string, ttlMs: number): Promise<{ count: number; ttlMs: number }> {
     const result = await this.redis.multi().pttl(key).incr(key).pexpire(key, ttlMs, 'NX').pttl(key).exec();
     if (!result) throw new Error('Falha na transação Redis');

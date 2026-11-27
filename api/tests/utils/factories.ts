@@ -1,3 +1,4 @@
+import { FastifyRequest } from 'fastify';
 import { ReservationRepository } from '../../src/application/ports/reservation-repository';
 import { Cache } from '../../src/application/ports/cache';
 import { RoomRepository } from '../../src/application/ports/room-repository';
@@ -32,7 +33,7 @@ export function makeHttpDependencies() {
     createRoom: { execute: jest.fn<ReturnType<CreateRoomUsecase['execute']>, Parameters<CreateRoomUsecase['execute']>>() },
     updateRoom: { execute: jest.fn<ReturnType<UpdateRoomUsecase['execute']>, Parameters<UpdateRoomUsecase['execute']>>() },
     listRooms: { execute: jest.fn<ReturnType<ListRoomsUsecase['execute']>, Parameters<ListRoomsUsecase['execute']>>() },
-    auth: jest.fn(async () => {}),
+    auth: jest.fn(async (_request: FastifyRequest) => {}),
     checkDatabase: jest.fn<Promise<unknown>, []>().mockResolvedValue(undefined),
     createUser: { execute: jest.fn<ReturnType<CreateUserUsecase['execute']>, Parameters<CreateUserUsecase['execute']>>() },
     loginUser: { execute: jest.fn<ReturnType<LoginUserUseCase['execute']>, Parameters<LoginUserUseCase['execute']>>() },

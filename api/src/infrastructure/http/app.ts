@@ -53,7 +53,7 @@ export function buildApp({ checkDatabase, createUser, loginUser, createRoom, upd
   app.register(swaggerUI, { routePrefix: '/docs' });
 
   app.register(healthRoutes, { checkDatabase });
-  app.register(userRoutes, { createUser, loginUser, throttle });
+  app.register(userRoutes, { createUser, loginUser, throttle, auth });
   app.register(reservationRoutes, { createReservation, listReservations, cancelReservation, auth });
   app.register(roomRoutes, { createRoom, updateRoom, listRooms, roomAvailability, auth });
   return app;

@@ -2,7 +2,8 @@ import { logger } from '../../shared/logger';
 import { AppError } from '../../shared/errors';
 import { validateIsString, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength } from '../../shared/validators';
 import { User, UserRole } from '../../domain/user';
-import { BadRequestError, ConflictError } from '../../shared/errors';
+import { BadRequestError, ConflictError, ForbiddenError } from '../../shared/errors';
+import { TokenPayload } from '../ports/token-service';
 import { PasswordCrypt } from '../ports/password-crypt';
 import { IUserRepository } from '../ports/user-repository';
 
@@ -18,9 +19,10 @@ export class CreateUserUsecase {
     private readonly passwordCrypt: PasswordCrypt,
   ) {}
 
-  async execute(input: CreateUserDTO): Promise<User> {
+  async execute(input: CreateUserDTO, actor?: TokenPayload | null): Promise<User> {
     try {
       this.validateInput(input);
+      if (input.role === UserRole.ADMIN && actor?.role !== UserRole.ADMIN) throw new ForbiddenError('Apenas administradores podem criar administradores');
       const userExists = await this.userRepository.findUserByUsername(input.username);
       if (userExists) throw new ConflictError('Usuário já existe');
 

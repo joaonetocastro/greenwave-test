@@ -14,12 +14,14 @@ export class RoomAvailabilityUsecase {
     try {
       this.validateInput(roomId, day);
       const key = availabilityKey(roomId, day);
+      const active = await this.repository.roomIsActive(roomId);
+      if (active === null) throw new NotFoundError('Sala não encontrada');
       try {
         const raw = await this.cache.get(key);
         if (raw !== null) {
           const schema = z.object({ roomId: z.string().uuid(), day: z.iso.date(), active: z.boolean(), available: z.array(z.object({ startAt: z.iso.datetime(), endAt: z.iso.datetime() })) });
           const cached = schema.safeParse(JSON.parse(raw));
-          if (cached.success && cached.data.roomId === roomId && cached.data.day === day) {
+          if (cached.success && cached.data.roomId === roomId && cached.data.day === day && cached.data.active === active) {
             return { ...cached.data, available: cached.data.available.map(({ startAt, endAt }) => ({ startAt: new Date(startAt), endAt: new Date(endAt) })) };
           }
         }
@@ -28,8 +30,6 @@ export class RoomAvailabilityUsecase {
       }
       const start = businessHour(day, 7);
       const end = businessHour(day, 20);
-      const active = await this.repository.roomIsActive(roomId);
-      if (active === null) throw new NotFoundError('Sala não encontrada');
       const available: { startAt: Date; endAt: Date }[] = [];
       if (active) {
         const reservations = await this.repository.listActiveIntervals(roomId, start, end);

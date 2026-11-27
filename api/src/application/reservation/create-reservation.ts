@@ -15,7 +15,7 @@ export class CreateReservationUsecase {
       const active = await this.repository.roomIsActive(input.roomId);
       if (active === null) throw new NotFoundError('Sala não encontrada');
       if (!active) {
-        throw new BadRequestError('Sala inativa');
+        throw new BadRequestError('Não é possível criar a reserva: a sala está inativa');
       }
       if (await this.repository.hasConflict(input)) {
         throw new ConflictError('Horário já reservado para esta sala');

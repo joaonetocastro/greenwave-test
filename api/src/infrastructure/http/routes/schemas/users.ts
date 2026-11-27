@@ -10,11 +10,14 @@ export type LoginBody = z.infer<typeof loginBody>;
 
 export const createUserSchema = {
   tags: ['User'],
-  description: 'Cria um usuário',
+  description: 'Cria um usuário; para criar ADMIN, informe um token de administrador',
+  security: [{} as Record<string, string[]>, { bearerAuth: [] }],
   body: createUserBody,
   response: {
     201: z.object({ id: z.string(), username: z.string(), role: z.nativeEnum(UserRole) }),
     400: errorResponse,
+    401: errorResponse,
+    403: errorResponse,
     409: errorResponse,
     422: errorResponse,
     500: errorResponse,

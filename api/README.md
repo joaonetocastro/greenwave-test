@@ -25,6 +25,10 @@ npm run dev
 
 Para compilar e executar a versão compilada: `npm run build` e `npm start`.
 
+## Administrador inicial
+
+As migrations criam o usuário inicial `admin` com senha `admin` (armazenada como hash bcrypt). Use `POST /login` para obter um token. Somente um administrador autenticado pode criar outro administrador; o cadastro de usuários comuns continua público. Essas credenciais são públicas e destinadas ao desenvolvimento: altere a senha ou substitua o hash no banco antes de expor o sistema. Se já existir um usuário com username `admin`, a migration falhará para não sobrescrever a conta existente.
+
 ## Dados de exemplo
 
 Após aplicar as migrations, execute na pasta `api`:
@@ -70,7 +74,7 @@ Cada resposta HTTP, exceto as rotas de healthcheck, gera um log em nível `info`
 - `GET /health/live`: verifica se o processo está ativo.
 - `GET /health/ready`: verifica a conexão com o PostgreSQL; retorna 503 se estiver indisponível.
 
-Nas rotas de salas, envie `Authorization: Bearer <token>` usando o JWT retornado pelo login. O cadastro ainda permite que qualquer pessoa escolha `ADMIN`; portanto, a autorização por perfil não protege contra a criação pública de administradores.
+Nas rotas de salas, envie `Authorization: Bearer <token>` usando o JWT retornado pelo login. Para cadastrar um `ADMIN`, envie um token de administrador no cabeçalho de autorização.
 
 O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servidor HTTP, as rotas e o espaço para middlewares ficam em `src/infrastructure/http`. A criação de usuário utiliza o repositório Prisma e armazena a senha como hash bcrypt.
 
@@ -82,6 +86,6 @@ O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servi
 
 Para resolver a concorrência na reserva de uma mesma sala, a migration habilita `btree_gist` e cria a constraint de exclusão `reservations_no_overlap` no PostgreSQL. Ela impede que reservas ativas da mesma sala tenham intervalos `(startAt, endAt]` sobrepostos. A constraint garante essa regra mesmo quando as reservas são feitas simultaneamente. Quando a aplicação identifica uma violação dessa constraint, retorna HTTP 409. Intervalos consecutivos são permitidos. A aplicação da migration requer permissão para instalar a extensão.
 
-A disponibilidade é armazenada em cache por sala e dia (fuso `America/Sao_Paulo`) por até 60 segundos. A criação e o cancelamento de reservas invalidam a entrada correspondente. Se o cache falhar, a consulta usa o banco e a invalidação é registrada no log; nesse caso, dados antigos podem permanecer até a expiração. Uma consulta concorrente pode repopular o cache com dados antigos após a invalidação; nesses casos a expiração também limita a duração. Alterações no status da sala ainda não invalidam entradas de disponibilidade.
+A disponibilidade é armazenada em cache por sala e dia (fuso `America/Sao_Paulo`) por até 60 segundos. A criação e o cancelamento de reservas invalidam a entrada correspondente. Se o cache falhar, a consulta usa o banco e a invalidação é registrada no log; nesse caso, dados antigos podem permanecer até a expiração. Uma consulta concorrente pode repopular o cache com dados antigos após a invalidação; nesses casos a expiração também limita a duração. A consulta confere o status atual da sala antes de usar o cache e descarta uma entrada com status diferente.
 
 A contagem e a criação são feitas na mesma transação, com bloqueio por usuário para serializar criações concorrentes. Reservas canceladas e reservas cujo início já passou não entram na contagem.

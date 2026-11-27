@@ -65,3 +65,12 @@ it('invalida após cancelamento bem-sucedido usando o dia de São Paulo', async 
   await expect(sut.execute({ sub: 'other', role: UserRole.COMMON_USER }, reservation.id)).rejects.toThrow();
   expect(cache.delete).not.toHaveBeenCalled();
 });
+
+it.each([true, false])('descarta cache com status diferente do atual (%s)', async (active) => {
+  const { cache, repo } = makeSut();
+  repo.roomIsActive.mockResolvedValue(active);
+  cache.get.mockResolvedValue(JSON.stringify({ roomId, day, active: !active, available: [] }));
+  const result = await new RoomAvailabilityUsecase(repo, cache).execute(roomId, day);
+  expect(result.active).toBe(active);
+  expect(result.available).toHaveLength(active ? 1 : 0);
+});
