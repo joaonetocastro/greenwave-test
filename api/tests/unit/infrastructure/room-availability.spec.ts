@@ -1,3 +1,4 @@
+import { makeCacheMock } from '../../utils/factories';
 import { buildApp } from '../../../src/infrastructure/http/app';
 import { authenticate } from '../../../src/infrastructure/http/middlewares/authenticate';
 import { JwtTokenService } from '../../../src/infrastructure/cryptography/jwt-token-service';
@@ -14,7 +15,7 @@ function makeSut() {
   const repo: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), listActiveIntervals: jest.fn().mockResolvedValue([]), hasConflict: jest.fn(), create: jest.fn(), list: jest.fn() };
   repo.withUserLock.mockImplementation(async (_userId, operation) => operation(repo));
   const tokens = new JwtTokenService('secret-test');
-  const app = buildApp({ ...makeHttpDependencies(), roomAvailability: new RoomAvailabilityUsecase(repo), auth: authenticate(tokens) });
+  const app = buildApp({ ...makeHttpDependencies(), roomAvailability: new RoomAvailabilityUsecase(repo, makeCacheMock()), auth: authenticate(tokens) });
   const headers = { authorization: `Bearer ${tokens.encode({ sub: roomId, role: UserRole.COMMON_USER })}` };
   return { app, repo, headers };
 }

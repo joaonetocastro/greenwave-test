@@ -40,3 +40,7 @@ export function makeHttpDependencies() {
 export function makeRoomRepositoryMock(): jest.Mocked<RoomRepository> {
   return { create: jest.fn(), update: jest.fn(), list: jest.fn() };
 }
+
+export function makeCacheMock() {
+  return { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined), delete: jest.fn().mockResolvedValue(undefined), incrementWithExpiry: jest.fn() };
+}

@@ -1,3 +1,4 @@
+import { makeCacheMock } from '../../utils/factories';
 import { buildApp } from '../../../src/infrastructure/http/app';
 import { authenticate } from '../../../src/infrastructure/http/middlewares/authenticate';
 import { JwtTokenService } from '../../../src/infrastructure/cryptography/jwt-token-service';
@@ -15,7 +16,7 @@ function makeSut() {
   const repo: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), listActiveIntervals: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), hasConflict: jest.fn().mockResolvedValue(false), create: jest.fn(), list: jest.fn().mockResolvedValue({ reservations: [], total: 0 }) };
   repo.withUserLock.mockImplementation(async (_userId, operation) => operation(repo));
   const tokens = new JwtTokenService('secret-test');
-  const app = buildApp({ ...makeHttpDependencies(), cancelReservation: new CancelReservationUsecase(repo), createReservation: new CreateReservationUsecase(repo), listReservations: new ListReservationsUsecase(repo), auth: authenticate(tokens) });
+  const app = buildApp({ ...makeHttpDependencies(), cancelReservation: new CancelReservationUsecase(repo, makeCacheMock()), createReservation: new CreateReservationUsecase(repo, makeCacheMock()), listReservations: new ListReservationsUsecase(repo), auth: authenticate(tokens) });
   const token = (role: UserRole) => `Bearer ${tokens.encode({ sub: userId, role })}`;
   return { app, repo, token };
 }

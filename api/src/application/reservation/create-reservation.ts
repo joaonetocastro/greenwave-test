@@ -1,12 +1,14 @@
+import { availabilityKey } from '../cache-keys';
 import { logger } from '../../shared/logger';
 import { AppError } from '../../shared/errors';
-import { isWithinBusinessHours } from './business-hours';
+import { Cache } from '../ports/cache';
+import { reservationDay, isWithinBusinessHours } from './business-hours';
 import { validateIsDate, validateIsDateGreaterThan } from '../../shared/validators';
 import { ReservationInput, ReservationRepository } from '../ports/reservation-repository';
 import { BadRequestError, ConflictError, NotFoundError } from '../../shared/errors';
 
 export class CreateReservationUsecase {
-  constructor(private readonly repository: ReservationRepository) {}
+  constructor(private readonly repository: ReservationRepository, private readonly cache: Cache) {}
   async execute(input: ReservationInput) {
     try {
       this.validateInput(input);
@@ -18,13 +20,16 @@ export class CreateReservationUsecase {
       if (await this.repository.hasConflict(input)) {
         throw new ConflictError('Horário já reservado para esta sala');
       }
-      return await this.repository.withUserLock(input.userId, async (repository) => {
+      const reservation = await this.repository.withUserLock(input.userId, async (repository) => {
         const count = await repository.countFutureActive(input.userId, new Date());
         if (count >= 3) {
           throw new ConflictError('Limite de 3 reservas futuras ativas atingido');
         }
         return repository.create(input);
       });
+      try { await this.cache.delete(availabilityKey(input.roomId, reservationDay(input.startAt))); }
+      catch (error) { logger.error('Falha ao invalidar cache de disponibilidade', { roomId: input.roomId, errorType: error instanceof Error ? error.name : 'UnknownError' }); }
+      return reservation;
     } catch (error) {
       if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'create.reservation', errorType: error instanceof Error ? error.name : 'UnknownError' });
       throw error;

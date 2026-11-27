@@ -1,3 +1,4 @@
+import { makeCacheMock } from '../../utils/factories';
 import { CancelReservationUsecase } from '../../../src/application/reservation/cancel-reservation';
 import { ReservationRepository } from '../../../src/application/ports/reservation-repository';
 import { UserRole } from '../../../src/domain/user';
@@ -9,7 +10,7 @@ const now = new Date('2030-01-01T10:00:00Z');
 function makeSut() {
   const reservation = { id, userId: actor.sub, roomId: id, startAt: new Date('2030-01-01T11:00:00Z'), endAt: new Date('2030-01-01T12:00:00Z'), status: 'ACTIVE' as const, createdAt: now, updatedAt: now };
   const repository: jest.Mocked<ReservationRepository> = { findById: jest.fn().mockResolvedValue(reservation), cancelIfEligible: jest.fn().mockResolvedValue(true), roomIsActive: jest.fn(), listActiveIntervals: jest.fn(), hasConflict: jest.fn(), countFutureActive: jest.fn(), create: jest.fn(), withUserLock: jest.fn(), list: jest.fn() };
-  return { sut: new CancelReservationUsecase(repository), repository, reservation };
+  return { sut: new CancelReservationUsecase(repository, makeCacheMock()), repository, reservation };
 }
 describe('cancelamento de reserva', () => {
   beforeEach(() => jest.useFakeTimers().setSystemTime(now));

@@ -82,4 +82,6 @@ O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servi
 
 Para resolver a concorrência na reserva de uma mesma sala, a migration habilita `btree_gist` e cria a constraint de exclusão `reservations_no_overlap` no PostgreSQL. Ela impede que reservas ativas da mesma sala tenham intervalos `(startAt, endAt]` sobrepostos. A constraint garante essa regra mesmo quando as reservas são feitas simultaneamente. Quando a aplicação identifica uma violação dessa constraint, retorna HTTP 409. Intervalos consecutivos são permitidos. A aplicação da migration requer permissão para instalar a extensão.
 
+A disponibilidade é armazenada em cache por sala e dia (fuso `America/Sao_Paulo`) por até 60 segundos. A criação e o cancelamento de reservas invalidam a entrada correspondente. Se o cache falhar, a consulta usa o banco e a invalidação é registrada no log; nesse caso, dados antigos podem permanecer até a expiração. Uma consulta concorrente pode repopular o cache com dados antigos após a invalidação; nesses casos a expiração também limita a duração. Alterações no status da sala ainda não invalidam entradas de disponibilidade.
+
 A contagem e a criação são feitas na mesma transação, com bloqueio por usuário para serializar criações concorrentes. Reservas canceladas e reservas cujo início já passou não entram na contagem.

@@ -1,3 +1,4 @@
+import { makeCacheMock } from '../../utils/factories';
 import { CreateReservationUsecase } from '../../../src/application/reservation/create-reservation';
 import { ReservationRepository } from '../../../src/application/ports/reservation-repository';
 import { BadRequestError } from '../../../src/shared/errors';
@@ -5,7 +6,7 @@ import { BadRequestError } from '../../../src/shared/errors';
 function makeSut() {
   const repository: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), hasConflict: jest.fn().mockResolvedValue(false), create: jest.fn(), list: jest.fn(), listActiveIntervals: jest.fn() };
   repository.withUserLock.mockImplementation(async (_userId, operation) => operation(repository));
-  return { sut: new CreateReservationUsecase(repository), repository };
+  return { sut: new CreateReservationUsecase(repository, makeCacheMock()), repository };
 }
 
 describe('duração da reserva', () => {

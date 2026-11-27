@@ -34,10 +34,10 @@ export function createContainer() {
   const updateRoom = new UpdateRoomUsecase(roomRepository);
   const listRooms = new ListRoomsUsecase(roomRepository);
   const reservationRepository = new PrismaReservationRepository(prisma);
-  const createReservation = new CreateReservationUsecase(reservationRepository);
-  const cancelReservation = new CancelReservationUsecase(reservationRepository);
+  const createReservation = new CreateReservationUsecase(reservationRepository, cache);
+  const cancelReservation = new CancelReservationUsecase(reservationRepository, cache);
   const listReservations = new ListReservationsUsecase(reservationRepository);
-  const roomAvailability = new RoomAvailabilityUsecase(reservationRepository);
+  const roomAvailability = new RoomAvailabilityUsecase(reservationRepository, cache);
   const auth = authenticate(tokens);
   const app = buildApp({ checkDatabase: () => prisma.$queryRaw`SELECT 1`, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, cancelReservation, roomAvailability, auth, throttle });
 

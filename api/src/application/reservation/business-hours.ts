@@ -30,3 +30,5 @@ export function businessHour(day: string, hour: number): Date {
   }
   return new Date(instant);
 }
+
+export function reservationDay(date: Date): string { return parts(date).day; }
