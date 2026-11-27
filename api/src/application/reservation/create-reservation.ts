@@ -21,5 +21,9 @@ export class CreateReservationUsecase {
     validateIsDate(input.endAt, error);
     validateIsDateGreaterThan(input.endAt, input.startAt, error);
     if (!isWithinBusinessHours(input.startAt, input.endAt)) throw new BadRequestError('A reserva deve ocorrer no mesmo dia, entre 07:00 e 20:00 no horário de Brasília');
+    const duration = input.endAt.getTime() - input.startAt.getTime();
+    const minDuration = 30 * 60 * 1000;
+    const maxDuration = 4 * 60 * 60 * 1000;
+    if (duration < minDuration || duration > maxDuration) throw new BadRequestError('A reserva deve durar entre 30 minutos e 4 horas');
   }
 }
