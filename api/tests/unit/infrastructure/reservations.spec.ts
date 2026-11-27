@@ -59,6 +59,14 @@ describe('reservas', () => {
     expect(repo.create).not.toHaveBeenCalled();
     await app.close();
   });
+  it('retorna 400 para início no passado', async () => {
+    const { app, repo, token } = makeSut();
+    const response = await app.inject({ method: 'POST', url: '/reservations', headers: { authorization: token(UserRole.COMMON_USER) }, payload: { roomId, startAt: '2000-01-01T10:00:00-02:00', endAt: '2000-01-01T11:00:00-02:00' } });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ message: 'Não é possível reservar horário no passado' });
+    expect(repo.create).not.toHaveBeenCalled();
+    await app.close();
+  });
   it('retorna 400 para reserva fora da janela de Brasília', async () => {
     const { app, repo, token } = makeSut();
     const response = await app.inject({ method: 'POST', url: '/reservations', headers: { authorization: token(UserRole.COMMON_USER) }, payload: { roomId, startAt: '2030-01-01T09:59:59Z', endAt: '2030-01-01T11:00:00Z' } });

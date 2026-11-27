@@ -16,6 +16,7 @@ export class CreateReservationUsecase {
 
   private validateInput(input: ReservationInput): void {
     const error = new BadRequestError('Intervalo de horários inválido');
+    if (input.startAt.getTime() < Date.now()) throw new BadRequestError('Não é possível reservar horário no passado');
     validateIsDate(input.startAt, error);
     validateIsDate(input.endAt, error);
     validateIsDateGreaterThan(input.endAt, input.startAt, error);

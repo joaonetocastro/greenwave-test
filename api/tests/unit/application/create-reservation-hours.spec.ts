@@ -9,6 +9,8 @@ function makeSut() {
 const reservation = (startAt: string, endAt: string) => ({ roomId: 'room', userId: 'user', startAt: new Date(startAt), endAt: new Date(endAt) });
 
 describe('janela diária de reservas', () => {
+  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date('2017-01-01T00:00:00Z')); });
+  afterEach(() => { jest.useRealTimers(); });
   it.each([
     ['2030-01-01T07:00:00-03:00', '2030-01-01T20:00:00-03:00'],
     ['2030-01-01T10:00:00Z', '2030-01-01T23:00:00Z'],
