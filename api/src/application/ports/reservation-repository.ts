@@ -8,6 +8,8 @@ export interface ReservationRepository {
   roomIsActive(id: string): Promise<boolean | null>;
   listActiveIntervals(roomId: string, startAt: Date, endAt: Date): Promise<{ startAt: Date; endAt: Date }[]>;
   hasConflict(input: ReservationInput): Promise<boolean>;
+  countFutureActive(userId: string, now: Date): Promise<number>;
   create(input: ReservationInput): Promise<Reservation>;
+  withUserLock<T>(userId: string, operation: (repository: ReservationRepository) => Promise<T>): Promise<T>;
   list(filters: ReservationFilters): Promise<{ reservations: ReservationWithRoom[]; total: number }>;
 }

@@ -11,7 +11,11 @@ export class CreateReservationUsecase {
     if (active === null) throw new NotFoundError('Sala não encontrada');
     if (!active) throw new BadRequestError('Sala inativa');
     if (await this.repository.hasConflict(input)) throw new ConflictError('Horário já reservado para esta sala');
-    return this.repository.create(input);
+    return this.repository.withUserLock(input.userId, async (repository) => {
+      const count = await repository.countFutureActive(input.userId, new Date());
+      if (count >= 3) throw new ConflictError('Limite de 3 reservas futuras ativas atingido');
+      return repository.create(input);
+    });
   }
 
   private validateInput(input: ReservationInput): void {
