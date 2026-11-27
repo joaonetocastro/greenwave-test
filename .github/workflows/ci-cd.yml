@@ -12,6 +12,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   API_IMAGE: ghcr.io/joaonetocastro/greenwave-api
+  FRONTEND_IMAGE: ghcr.io/joaonetocastro/greenwave-frontend
   GITOPS_REPOSITORY: joaonetocastro/contabo-vps-gitops
 
 jobs:
@@ -38,9 +39,26 @@ jobs:
         working-directory: api
         run: npm run build
 
+  frontend-ci:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Compile
+        working-directory: frontend
+        run: npm run build
+
   publish:
     name: Publish image and update GitOps
-    needs: ci
+    needs: [ci, frontend-ci]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: prod
@@ -84,6 +102,17 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=greenwave-api
           cache-to: type=gha,mode=max,scope=greenwave-api
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ env.FRONTEND_IMAGE }}:${{ steps.deployment.outputs.image_tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=greenwave-frontend
+          cache-to: type=gha,mode=max,scope=greenwave-frontend
       - name: Create GitOps token
         id: gitops-token
         uses: actions/create-github-app-token@v3
