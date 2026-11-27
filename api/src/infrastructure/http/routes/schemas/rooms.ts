@@ -1,13 +1,7 @@
 import { z } from 'zod';
+const createBody = z.object({ name: z.string().min(1).max(100).refine((value) => value.trim().length > 0, 'Nome obrigatório'), capacity: z.number().int().positive().max(2147483647), location: z.string().min(1).max(255).refine((value) => value.trim().length > 0, 'Localização obrigatória'), active: z.boolean().optional() }).strict();
+const updateBody = createBody.partial().refine((value) => Object.values(value).some((field) => field !== undefined), 'Informe pelo menos um campo');
 
-const roomFields = {
-  name: z.string().trim().min(1).max(100),
-  capacity: z.number().int().positive().max(2147483647),
-  location: z.string().trim().min(1).max(255),
-  active: z.boolean().optional(),
-};
-const createBody = z.object(roomFields).strict();
-const updateBody = createBody.partial().refine((value) => Object.keys(value).length > 0, 'Informe pelo menos um campo');
 const params = z.object({ id: z.string().uuid() });
 const query = z.object({ limit: z.coerce.number().int().min(1).max(100).default(10), offset: z.coerce.number().int().min(0).max(2147483647).default(0) });
 const room = z.object({ id: z.string().uuid(), name: z.string(), capacity: z.number().int(), location: z.string(), active: z.boolean() });

@@ -1,12 +1,7 @@
 import { z } from 'zod';
 import { UserRole } from '../../../../domain/user';
 
-const createUserBody = z.object({
-  username: z.string().min(1).max(100),
-  password: z.string().min(1),
-  role: z.nativeEnum(UserRole).optional(),
-}).strict();
-
+const createUserBody = z.object({ username: z.string().min(1).max(100), password: z.string().min(1), role: z.nativeEnum(UserRole).optional() }).strict();
 const loginBody = z.object({ username: z.string().min(1).max(100), password: z.string().min(1) }).strict();
 const errorResponse = z.object({ message: z.string() });
 

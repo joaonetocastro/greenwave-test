@@ -1,5 +1,6 @@
+import { validateIsString, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength } from '../../shared/validators';
 import { User, UserRole } from '../../domain/user';
-import { ConflictError } from '../../shared/errors';
+import { BadRequestError, ConflictError } from '../../shared/errors';
 import { PasswordCrypt } from '../ports/password-crypt';
 import { IUserRepository } from '../ports/user-repository';
 
@@ -16,10 +17,24 @@ export class CreateUserUsecase {
   ) {}
 
   async execute(input: CreateUserDTO): Promise<User> {
+    this.validateInput(input);
     const userExists = await this.userRepository.findUserByUsername(input.username);
     if (userExists) throw new ConflictError('Usuário já existe');
 
     const passwordHash = await this.passwordCrypt.hash(input.password);
     return this.userRepository.createUser({ username: input.username, passwordHash, role: input.role ?? UserRole.COMMON_USER });
+  }
+
+  private validateInput(input: CreateUserDTO): void {
+    validateNotUndefined(input, new BadRequestError('Dados obrigatórios'));
+    validateNotNull(input, new BadRequestError('Dados obrigatórios'));
+    validateIsObject(input, ['username', 'password'], ['username', 'password', 'role'], new BadRequestError('Dados de usuário inválidos'));
+    validateIsString(input.username, new BadRequestError('Nome de usuário inválido'));
+    validateStringLength(input.username, 1, 100, new BadRequestError('O nome de usuário deve ter entre 1 e 100 caracteres'));
+    validateIsString(input.password, new BadRequestError('A senha é obrigatória'));
+    validateStringLength(input.password, 1, Infinity, new BadRequestError('A senha é obrigatória'));
+    if (input.role !== undefined && input.role !== UserRole.ADMIN && input.role !== UserRole.COMMON_USER) {
+      throw new BadRequestError('Perfil de usuário inválido');
+    }
   }
 }
