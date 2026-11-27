@@ -1,0 +1,12 @@
+import { Room } from '../../domain/room';
+
+export interface ReservationInput { roomId: string; userId: string; startAt: Date; endAt: Date }
+export interface Reservation extends ReservationInput { id: string; status: 'ACTIVE' | 'CANCELLED'; createdAt: Date; updatedAt: Date }
+export type ReservationWithRoom = Reservation & { room: Room & { createdAt: Date; updatedAt: Date } };
+export interface ReservationFilters { roomId?: string; userId?: string; startAt?: Date; endAt?: Date; limit: number; offset: number }
+export interface ReservationRepository {
+  roomIsActive(id: string): Promise<boolean | null>;
+  hasConflict(input: ReservationInput): Promise<boolean>;
+  create(input: ReservationInput): Promise<Reservation>;
+  list(filters: ReservationFilters): Promise<{ reservations: ReservationWithRoom[]; total: number }>;
+}

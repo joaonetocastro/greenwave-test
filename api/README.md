@@ -54,3 +54,12 @@ O projeto inteiro é montado no contêiner, enquanto `node_modules` fica em um v
 Nas rotas de salas, envie `Authorization: Bearer <token>` usando o JWT retornado pelo login. O cadastro ainda permite que qualquer pessoa escolha `ADMIN`; portanto, a autorização por perfil não protege contra a criação pública de administradores.
 
 O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servidor HTTP, as rotas e o espaço para middlewares ficam em `src/infrastructure/http`. A criação de usuário utiliza o repositório Prisma e armazena a senha como hash bcrypt.
+
+### Reservas
+
+- `POST /reservations`: autenticado; recebe `roomId`, `startAt` e `endAt` (datas ISO 8601 com fuso). A reserva pertence ao usuário do token. Uma sala inativa não aceita novas reservas.
+- `GET /reservations?limit=10&offset=0`: o usuário comum lista suas próprias reservas. O administrador lista todas. Ambos podem combinar os filtros `roomId`, `userId`, `startAt` e `endAt`; para usuários comuns, filtrar outro usuário retorna HTTP 403. O intervalo de datas seleciona reservas que o interceptam; limites que apenas se tocam não contam como interseção. Os resultados incluem reservas ativas e canceladas, cada uma com os dados completos da sala no campo `room`.
+
+A migration habilita `btree_gist` e cria uma constraint de exclusão no PostgreSQL para a sala e o intervalo `(startAt, endAt]` de reservas ativas. A aplicação consulta conflitos antes da inserção para fornecer uma resposta rápida; a constraint garante a integridade mesmo com requisições simultâneas, e uma violação identificada é convertida em HTTP 409. Intervalos consecutivos são permitidos. A aplicação da migration requer permissão para instalar a extensão.
+
+A criação de reservas ainda não implementa as regras de horário no passado, duração, janela diária e limite de reservas por usuário descritas no `TODO.md`; cancelamento e disponibilidade também permanecem pendentes.

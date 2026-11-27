@@ -35,3 +35,11 @@ export function validateIsObject(
 export function validateStringLength(value: string, min: number, max: number, error: Error): void {
   if (value.length < min || value.length > max) throw error;
 }
+
+export function validateIsDate(value: unknown, error: Error): asserts value is Date {
+  if (!z.date().safeParse(value).success) throw error;
+}
+
+export function validateIsDateGreaterThan(value: Date, date: Date, error: Error): void {
+  if (!z.date().refine((candidate) => candidate.getTime() > date.getTime()).safeParse(value).success) throw error;
+}

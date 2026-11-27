@@ -21,6 +21,8 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  reservations Reservation[]
+
   @@map("users")
 }
 model Room {
@@ -32,5 +34,28 @@ model Room {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  reservations Reservation[]
+
   @@map("rooms")
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CANCELLED
+}
+
+model Reservation {
+  id        String            @id @default(uuid()) @db.Uuid
+  roomId    String            @map("room_id") @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  startAt   DateTime          @map("start_at")
+  endAt     DateTime          @map("end_at")
+  status    ReservationStatus @default(ACTIVE)
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+  room      Room              @relation(fields: [roomId], references: [id])
+  user      User              @relation(fields: [userId], references: [id])
+
+  @@index([userId, startAt])
+  @@map("reservations")
 }

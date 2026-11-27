@@ -1,5 +1,5 @@
 import { BadRequestError, ForbiddenError } from '../../../src/shared/errors';
-import { validateIsBoolean, validateIsString, validateIsUUID, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength } from '../../../src/shared/validators';
+import { validateIsBoolean, validateIsString, validateIsUUID, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength, validateIsDate, validateIsDateGreaterThan } from '../../../src/shared/validators';
 
 describe('validadores', () => {
   const error = new BadRequestError('Valor inválido');
@@ -38,6 +38,17 @@ describe('validadores', () => {
     expect(() => validateIsObject({ name: 'Sala', extra: 1 }, ['name'], ['name'], error)).toThrow(error);
     expect(() => validateIsObject(null, [], [], error)).toThrow(error);
     expect(() => validateIsObject([], [], [], error)).toThrow(error);
+  });
+
+  it('valida datas e exige que a data final seja posterior', () => {
+    const start = new Date('2030-01-01T10:00:00Z');
+    const end = new Date('2030-01-01T11:00:00Z');
+    expect(() => validateIsDate(start, error)).not.toThrow();
+    expect(() => validateIsDate(new Date('inválido'), error)).toThrow(error);
+    expect(() => validateIsDate('2030-01-01', error)).toThrow(error);
+    expect(() => validateIsDateGreaterThan(end, start, error)).not.toThrow();
+    expect(() => validateIsDateGreaterThan(start, start, error)).toThrow(error);
+    expect(() => validateIsDateGreaterThan(start, end, error)).toThrow(error);
   });
 
   it('valida limites de tamanho da string', () => {

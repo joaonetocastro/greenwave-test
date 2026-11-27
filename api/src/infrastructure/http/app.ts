@@ -1,3 +1,6 @@
+import { CreateReservationUsecase } from '../../application/reservation/create-reservation';
+import { ListReservationsUsecase } from '../../application/reservation/list-reservations';
+import { reservationRoutes } from './routes/reservations';
 import Fastify from 'fastify';
 import swagger from '@fastify/swagger';
 import swaggerUI from '@fastify/swagger-ui';
@@ -18,13 +21,15 @@ import { userRoutes } from './routes/users';
 import { LoginUserUseCase } from '../../application/user/login-user';
 import { CreateUserUsecase } from '../../application/user/create-user';
 
-export function buildApp({ checkDatabase, createUser, loginUser, createRoom, updateRoom, listRooms, auth }: {
+export function buildApp({ checkDatabase, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, auth }: {
   checkDatabase: () => Promise<unknown>;
   createUser: Pick<CreateUserUsecase, 'execute'>;
   loginUser: Pick<LoginUserUseCase, 'execute'>;
   createRoom: Pick<CreateRoomUsecase, 'execute'>;
   updateRoom: Pick<UpdateRoomUsecase, 'execute'>;
   listRooms: Pick<ListRoomsUsecase, 'execute'>;
+  createReservation: Pick<CreateReservationUsecase, 'execute'>;
+  listReservations: Pick<ListReservationsUsecase, 'execute'>;
   auth: ReturnType<typeof authenticate>;
 }) {
   const app = Fastify();
@@ -41,6 +46,7 @@ export function buildApp({ checkDatabase, createUser, loginUser, createRoom, upd
 
   app.register(healthRoutes, { checkDatabase });
   app.register(userRoutes, { createUser, loginUser });
+  app.register(reservationRoutes, { createReservation, listReservations, auth });
   app.register(roomRoutes, { createRoom, updateRoom, listRooms, auth });
   return app;
 }

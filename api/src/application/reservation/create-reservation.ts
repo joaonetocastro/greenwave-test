@@ -1,0 +1,22 @@
+import { validateIsDate, validateIsDateGreaterThan } from '../../shared/validators';
+import { ReservationInput, ReservationRepository } from '../ports/reservation-repository';
+import { BadRequestError, ConflictError, NotFoundError } from '../../shared/errors';
+
+export class CreateReservationUsecase {
+  constructor(private readonly repository: ReservationRepository) {}
+  async execute(input: ReservationInput) {
+    this.validateInput(input);
+    const active = await this.repository.roomIsActive(input.roomId);
+    if (active === null) throw new NotFoundError('Sala não encontrada');
+    if (!active) throw new BadRequestError('Sala inativa');
+    if (await this.repository.hasConflict(input)) throw new ConflictError('Horário já reservado para esta sala');
+    return this.repository.create(input);
+  }
+
+  private validateInput(input: ReservationInput): void {
+    const error = new BadRequestError('Intervalo de horários inválido');
+    validateIsDate(input.startAt, error);
+    validateIsDate(input.endAt, error);
+    validateIsDateGreaterThan(input.endAt, input.startAt, error);
+  }
+}
