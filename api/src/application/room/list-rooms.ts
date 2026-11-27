@@ -1,3 +1,5 @@
+import { logger } from '../../shared/logger';
+import { AppError } from '../../shared/errors';
 import { BadRequestError } from '../../shared/errors';
 import { RoomRepository } from '../ports/room-repository';
 
@@ -5,9 +7,14 @@ export class ListRoomsUsecase {
   constructor(private readonly repository: RoomRepository) {}
 
   async execute(limit: number, offset: number) {
-    this.validateInput(limit, offset);
-    const { rooms, total } = await this.repository.list(limit, offset);
-    return { rooms, total, limit, offset };
+    try {
+      this.validateInput(limit, offset);
+      const { rooms, total } = await this.repository.list(limit, offset);
+      return { rooms, total, limit, offset };
+    } catch (error) {
+      if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'list.rooms', errorType: error instanceof Error ? error.name : 'UnknownError' });
+      throw error;
+    }
   }
 
   private validateInput(limit: number, offset: number): void {

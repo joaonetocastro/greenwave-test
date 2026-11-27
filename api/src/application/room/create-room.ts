@@ -1,3 +1,5 @@
+import { logger } from '../../shared/logger';
+import { AppError } from '../../shared/errors';
 import { validateIsBoolean, validateIsString, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength } from '../../shared/validators';
 import { BadRequestError } from '../../shared/errors';
 import { RoomInput, RoomRepository } from '../ports/room-repository';
@@ -6,8 +8,13 @@ export class CreateRoomUsecase {
   constructor(private readonly repository: RoomRepository) {}
 
   async execute(input: RoomInput) {
-    this.validateInput(input);
-    return this.repository.create(input);
+    try {
+      this.validateInput(input);
+      return await this.repository.create(input);
+    } catch (error) {
+      if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'create.room', errorType: error instanceof Error ? error.name : 'UnknownError' });
+      throw error;
+    }
   }
 
   private validateInput(input: RoomInput): void {

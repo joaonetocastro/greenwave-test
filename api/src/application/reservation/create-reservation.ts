@@ -1,3 +1,5 @@
+import { logger } from '../../shared/logger';
+import { AppError } from '../../shared/errors';
 import { isWithinBusinessHours } from './business-hours';
 import { validateIsDate, validateIsDateGreaterThan } from '../../shared/validators';
 import { ReservationInput, ReservationRepository } from '../ports/reservation-repository';
@@ -6,16 +8,27 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../shared/erro
 export class CreateReservationUsecase {
   constructor(private readonly repository: ReservationRepository) {}
   async execute(input: ReservationInput) {
-    this.validateInput(input);
-    const active = await this.repository.roomIsActive(input.roomId);
-    if (active === null) throw new NotFoundError('Sala não encontrada');
-    if (!active) throw new BadRequestError('Sala inativa');
-    if (await this.repository.hasConflict(input)) throw new ConflictError('Horário já reservado para esta sala');
-    return this.repository.withUserLock(input.userId, async (repository) => {
-      const count = await repository.countFutureActive(input.userId, new Date());
-      if (count >= 3) throw new ConflictError('Limite de 3 reservas futuras ativas atingido');
-      return repository.create(input);
-    });
+    try {
+      this.validateInput(input);
+      const active = await this.repository.roomIsActive(input.roomId);
+      if (active === null) throw new NotFoundError('Sala não encontrada');
+      if (!active) {
+        throw new BadRequestError('Sala inativa');
+      }
+      if (await this.repository.hasConflict(input)) {
+        throw new ConflictError('Horário já reservado para esta sala');
+      }
+      return await this.repository.withUserLock(input.userId, async (repository) => {
+        const count = await repository.countFutureActive(input.userId, new Date());
+        if (count >= 3) {
+          throw new ConflictError('Limite de 3 reservas futuras ativas atingido');
+        }
+        return repository.create(input);
+      });
+    } catch (error) {
+      if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'create.reservation', errorType: error instanceof Error ? error.name : 'UnknownError' });
+      throw error;
+    }
   }
 
   private validateInput(input: ReservationInput): void {

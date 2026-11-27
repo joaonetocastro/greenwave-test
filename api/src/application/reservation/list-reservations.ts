@@ -1,3 +1,5 @@
+import { logger } from '../../shared/logger';
+import { AppError } from '../../shared/errors';
 import { validateIsDate, validateIsDateGreaterThan } from '../../shared/validators';
 import { ReservationFilters, ReservationRepository } from '../ports/reservation-repository';
 import { TokenPayload } from '../ports/token-service';
@@ -7,13 +9,18 @@ import { BadRequestError, ForbiddenError } from '../../shared/errors';
 export class ListReservationsUsecase {
   constructor(private readonly repository: ReservationRepository) {}
   async execute(actor: TokenPayload, filters: ReservationFilters) {
-    this.validateInput(filters);
-    if (actor.role !== UserRole.ADMIN && filters.userId !== undefined && filters.userId !== actor.sub) {
-      throw new ForbiddenError('Não é permitido listar reservas de outro usuário');
+    try {
+      this.validateInput(filters);
+      if (actor.role !== UserRole.ADMIN && filters.userId !== undefined && filters.userId !== actor.sub) {
+        throw new ForbiddenError('Não é permitido listar reservas de outro usuário');
+      }
+      const effective = { ...filters, userId: actor.role === UserRole.ADMIN ? filters.userId : actor.sub };
+      const result = await this.repository.list(effective);
+      return { ...result, limit: filters.limit, offset: filters.offset };
+    } catch (error) {
+      if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'list.reservations', errorType: error instanceof Error ? error.name : 'UnknownError' });
+      throw error;
     }
-    const effective = { ...filters, userId: actor.role === UserRole.ADMIN ? filters.userId : actor.sub };
-    const result = await this.repository.list(effective);
-    return { ...result, limit: filters.limit, offset: filters.offset };
   }
 
   private validateInput(filters: ReservationFilters): void {

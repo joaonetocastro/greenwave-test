@@ -1,3 +1,5 @@
+import { logger } from '../../shared/logger';
+import { AppError } from '../../shared/errors';
 import { validateIsString, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength } from '../../shared/validators';
 import { User, UserRole } from '../../domain/user';
 import { BadRequestError, ConflictError } from '../../shared/errors';
@@ -17,12 +19,17 @@ export class CreateUserUsecase {
   ) {}
 
   async execute(input: CreateUserDTO): Promise<User> {
-    this.validateInput(input);
-    const userExists = await this.userRepository.findUserByUsername(input.username);
-    if (userExists) throw new ConflictError('Usuário já existe');
+    try {
+      this.validateInput(input);
+      const userExists = await this.userRepository.findUserByUsername(input.username);
+      if (userExists) throw new ConflictError('Usuário já existe');
 
-    const passwordHash = await this.passwordCrypt.hash(input.password);
-    return this.userRepository.createUser({ username: input.username, passwordHash, role: input.role ?? UserRole.COMMON_USER });
+      const passwordHash = await this.passwordCrypt.hash(input.password);
+      return await this.userRepository.createUser({ username: input.username, passwordHash, role: input.role ?? UserRole.COMMON_USER });
+    } catch (error) {
+      if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'create.user', errorType: error instanceof Error ? error.name : 'UnknownError' });
+      throw error;
+    }
   }
 
   private validateInput(input: CreateUserDTO): void {

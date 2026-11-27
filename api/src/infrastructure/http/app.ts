@@ -19,6 +19,7 @@ import { authenticate } from './middlewares/authenticate';
 import { roomRoutes } from './routes/rooms';
 import { healthRoutes } from './routes/health';
 import { errorHandler } from './middlewares/error-handler';
+import { logRequest } from './middlewares/request-logger';
 import { userRoutes } from './routes/users';
 import { LoginUserUseCase } from '../../application/user/login-user';
 import { CreateUserUsecase } from '../../application/user/create-user';
@@ -38,6 +39,7 @@ export function buildApp({ checkDatabase, createUser, loginUser, createRoom, upd
 }) {
   const app = Fastify();
   app.setErrorHandler(errorHandler);
+  app.addHook('onResponse', logRequest);
   app.decorateRequest('auth', null);
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

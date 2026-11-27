@@ -1,3 +1,5 @@
+import { logger } from '../../shared/logger';
+import { AppError } from '../../shared/errors';
 import { validateIsString, validateNotNull, validateNotUndefined, validateIsObject, validateStringLength } from '../../shared/validators';
 import { BadRequestError, UnauthorizedError } from '../../shared/errors';
 import { PasswordCrypt } from '../ports/password-crypt';
@@ -12,12 +14,17 @@ export class LoginUserUseCase {
   ) {}
 
   async execute(input: { username: string; password: string }): Promise<{ token: string }> {
-    this.validateInput(input);
-    const user = await this.userRepository.findCredentialsByUsername(input.username);
-    if (!user || !(await this.passwordCrypt.compare(input.password, user.passwordHash))) {
-      throw new UnauthorizedError('Usuário ou senha inválidos');
+    try {
+      this.validateInput(input);
+      const user = await this.userRepository.findCredentialsByUsername(input.username);
+      if (!user || !(await this.passwordCrypt.compare(input.password, user.passwordHash))) {
+        throw new UnauthorizedError('Usuário ou senha inválidos');
+      }
+      return { token: this.tokenService.encode({ sub: user.id, role: user.role }) };
+    } catch (error) {
+      if (!(error instanceof AppError)) logger.error('Falha inesperada no caso de uso', { operation: 'login.user', errorType: error instanceof Error ? error.name : 'UnknownError' });
+      throw error;
     }
-    return { token: this.tokenService.encode({ sub: user.id, role: user.role }) };
   }
 
   private validateInput(input: { username: string; password: string }): void {
