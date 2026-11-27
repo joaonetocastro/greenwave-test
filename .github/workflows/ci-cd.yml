@@ -1,0 +1,126 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  API_IMAGE: ghcr.io/joaonetocastro/greenwave-api
+  GITOPS_REPOSITORY: joaonetocastro/contabo-vps-gitops
+
+jobs:
+  ci:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+      - name: Generate Prisma client
+        working-directory: api
+        run: npm run prisma:generate
+      - name: Unit tests
+        working-directory: api
+        run: npm test
+      - name: Compile
+        working-directory: api
+        run: npm run build
+
+  publish:
+    name: Publish image and update GitOps
+    needs: ci
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: prod
+    concurrency:
+      group: greenwave-publish-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Validate GitOps credentials
+        env:
+          GITOPS_APP_ID: ${{ vars.GITOPS_APP_ID }}
+          GITOPS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+        run: |
+          test -n "$GITOPS_APP_ID" && test -n "$GITOPS_APP_PRIVATE_KEY" || { echo 'Configure GITOPS_APP_ID and GITOPS_APP_PRIVATE_KEY in the prod environment.' >&2; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Select immutable image tag
+        id: deployment
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            image_tag="sha-${GITHUB_SHA}-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          else
+            image_tag="sha-${GITHUB_SHA}"
+          fi
+          echo "image_tag=$image_tag" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          push: true
+          tags: ${{ env.API_IMAGE }}:${{ steps.deployment.outputs.image_tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=greenwave-api
+          cache-to: type=gha,mode=max,scope=greenwave-api
+      - name: Create GitOps token
+        id: gitops-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.GITOPS_APP_ID }}
+          private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          owner: joaonetocastro
+          repositories: contabo-vps-gitops
+          permission-contents: write
+      - name: Checkout GitOps
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.GITOPS_REPOSITORY }}
+          ref: main
+          token: ${{ steps.gitops-token.outputs.token }}
+          path: gitops
+      - name: Update and validate manifests
+        env:
+          IMAGE_TAG: ${{ steps.deployment.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          python3 scripts/update_gitops.py gitops "$IMAGE_TAG"
+          kubectl kustomize gitops/workloads/greenwave > /tmp/greenwave-manifests.yaml
+      - name: Commit and push GitOps update
+        working-directory: gitops
+        env:
+          IMAGE_TAG: ${{ steps.deployment.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- workloads/greenwave/kustomization.yaml
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore(greenwave): deploy ${IMAGE_TAG}"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 2))
+          done
