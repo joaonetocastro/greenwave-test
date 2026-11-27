@@ -7,7 +7,8 @@
     "build": "tsc",
     "start": "node dist/src/infrastructure/http/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand .",
-    "prisma:generate": "node --env-file=.env.dev node_modules/prisma/build/index.js generate"
+    "prisma:generate": "node --env-file=.env.dev node_modules/prisma/build/index.js generate",
+    "seed": "node --env-file-if-exists=.env.dev --import tsx prisma/seed/index.ts"
   },
   "keywords": [],
   "author": "",

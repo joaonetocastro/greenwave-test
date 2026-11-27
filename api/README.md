@@ -25,6 +25,18 @@ npm run dev
 
 Para compilar e executar a versão compilada: `npm run build` e `npm start`.
 
+## Dados de exemplo
+
+Após aplicar as migrations, execute na pasta `api`:
+
+```bash
+npm run seed
+```
+
+Com a API no Docker, use `docker compose exec api npm run seed`. O comando usa `DATABASE_URL` do ambiente ou, se não estiver definida, a de `.env.dev`. Ele cria três usuários (`exemplo.admin`, `exemplo.ana` e `exemplo.bruno`), duas salas ativas, uma inativa e quatro reservas de exemplo, incluindo uma cancelada. A senha inicial de todos é `greenwave123`; os dados são destinados a desenvolvimento local.
+
+O seed não apaga nem altera registros existentes: usa identificadores fixos e uma transação. Executá-lo novamente não duplica nem restaura os exemplos já existentes; as datas das reservas são definidas apenas na criação. Se houver conflito com dados já cadastrados, a transação falha sem aplicar parcialmente o seed.
+
 ## Testes
 
 ```bash
