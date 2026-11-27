@@ -4,20 +4,21 @@ API inicial em Fastify e TypeScript, com PostgreSQL, Prisma, logs JSON via Winst
 
 ## Executar com Docker
 
-Na pasta `api`, execute:
+Na raiz do repositório, execute:
 
 ```bash
 docker compose up --build
 ```
 
-O Compose inicia também o Redis para limitar tentativas de login. O Compose carrega as variáveis de `.env.dev` e usa o hostname `postgres` para a conexão entre contêineres. Ele aguarda o PostgreSQL ficar disponível, instala as dependências com `npm ci`, gera o cliente Prisma e aplica as migrações existentes antes de iniciar a API; se a aplicação das migrações falhar, a API não inicia. A API estará disponível em `http://localhost:3000`. Alterações em `src` reiniciam o servidor automaticamente. Após alterar dependências, o schema ou as migrações do Prisma, reinicie a API com `docker compose up -d --force-recreate api` para instalar as dependências, gerar o cliente e aplicar as migrações novamente. Para encerrar, execute `docker compose down`. Os dados do PostgreSQL ficam em um volume Docker.
+O Compose inicia também o Redis para limitar tentativas de login. O Compose carrega as variáveis de `api/.env.dev` e usa o hostname `postgres` para a conexão entre contêineres. Ele aguarda o PostgreSQL ficar disponível, instala as dependências com `npm ci`, gera o cliente Prisma e aplica as migrações existentes antes de iniciar a API; se a aplicação das migrações falhar, a API não inicia. A API estará disponível em `http://localhost:3000`. Alterações em `src` reiniciam o servidor automaticamente. Após alterar dependências, o schema ou as migrações do Prisma, reinicie a API com `docker compose up -d --force-recreate api` para instalar as dependências, gerar o cliente e aplicar as migrações novamente. Para encerrar, execute `docker compose down`. Os dados do PostgreSQL ficam em um volume Docker.
 
 ## Executar localmente
 
-Requisitos: Node.js 24.9 ou superior, npm, PostgreSQL e Redis. O arquivo `.env.dev` versionado contém credenciais e `JWT_SECRET` apenas para desenvolvimento local; em outros ambientes, defina um segredo privado e forte. Para iniciar apenas o banco pelo Docker e executar a API localmente:
+Requisitos: Node.js 24.9 ou superior, npm, PostgreSQL e Redis. O arquivo `.env.dev` versionado contém credenciais e `JWT_SECRET` apenas para desenvolvimento local; em outros ambientes, defina um segredo privado e forte. Para iniciar apenas o banco pelo Docker e executar a API localmente, execute a partir da raiz do repositório:
 
 ```bash
 docker compose up -d postgres redis
+cd api
 npm ci
 npm run prisma:generate
 npm run dev
@@ -37,7 +38,7 @@ Após aplicar as migrations, execute na pasta `api`:
 npm run seed
 ```
 
-Com a API no Docker, use `docker compose exec api npm run seed`. O comando usa `DATABASE_URL` do ambiente ou, se não estiver definida, a de `.env.dev`. Ele cria três usuários (`exemplo.admin`, `exemplo.ana` e `exemplo.bruno`), duas salas ativas, uma inativa e quatro reservas de exemplo, incluindo uma cancelada. A senha inicial de todos é `greenwave123`; os dados são destinados a desenvolvimento local.
+Com a API no Docker, execute `docker compose exec api npm run seed` na raiz do repositório. O comando usa `DATABASE_URL` do ambiente ou, se não estiver definida, a de `.env.dev`. Ele cria três usuários (`exemplo.admin`, `exemplo.ana` e `exemplo.bruno`), duas salas ativas, uma inativa e quatro reservas de exemplo, incluindo uma cancelada. A senha inicial de todos é `greenwave123`; os dados são destinados a desenvolvimento local.
 
 O seed não apaga nem altera registros existentes: usa identificadores fixos e uma transação. Executá-lo novamente não duplica nem restaura os exemplos já existentes; as datas das reservas são definidas apenas na criação. Se houver conflito com dados já cadastrados, a transação falha sem aplicar parcialmente o seed.
 
@@ -47,7 +48,7 @@ O seed não apaga nem altera registros existentes: usa identificadores fixos e u
 npm test
 ```
 
-Com a API em execução no Docker, rode os testes dentro do contêiner:
+Com a API em execução no Docker, rode os testes dentro do contêiner a partir da raiz do repositório:
 
 ```bash
 docker compose exec api npm test
