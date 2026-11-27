@@ -1,3 +1,5 @@
+import { ReservationRepository } from '../../src/application/ports/reservation-repository';
+import { Cache } from '../../src/application/ports/cache';
 import { RoomRepository } from '../../src/application/ports/room-repository';
 import { CreateRoomUsecase } from '../../src/application/room/create-room';
 import { UpdateRoomUsecase } from '../../src/application/room/update-room';
@@ -41,6 +43,14 @@ export function makeRoomRepositoryMock(): jest.Mocked<RoomRepository> {
   return { create: jest.fn(), update: jest.fn(), list: jest.fn() };
 }
 
-export function makeCacheMock() {
+export function makeCacheMock(): jest.Mocked<Cache> {
   return { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined), delete: jest.fn().mockResolvedValue(undefined), incrementWithExpiry: jest.fn() };
+}
+
+export function makeReservationRepositoryMock(): jest.Mocked<ReservationRepository> {
+  return {
+    findById: jest.fn(), cancelIfEligible: jest.fn(), roomIsActive: jest.fn(),
+    listActiveIntervals: jest.fn(), hasConflict: jest.fn(), countFutureActive: jest.fn(),
+    create: jest.fn(), withUserLock: jest.fn(), list: jest.fn(),
+  };
 }

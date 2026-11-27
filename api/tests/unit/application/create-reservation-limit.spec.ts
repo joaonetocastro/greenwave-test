@@ -1,11 +1,12 @@
-import { makeCacheMock } from '../../utils/factories';
+import { makeCacheMock, makeReservationRepositoryMock } from '../../utils/factories';
 import { CreateReservationUsecase } from '../../../src/application/reservation/create-reservation';
-import { ReservationRepository } from '../../../src/application/ports/reservation-repository';
 import { ConflictError } from '../../../src/shared/errors';
 
 function makeSut() {
-  const locked: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn(), create: jest.fn(), roomIsActive: jest.fn(), hasConflict: jest.fn(), listActiveIntervals: jest.fn(), list: jest.fn(), withUserLock: jest.fn() };
-  const repository: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), hasConflict: jest.fn().mockResolvedValue(false), listActiveIntervals: jest.fn(), list: jest.fn(), withUserLock: jest.fn(), countFutureActive: jest.fn(), create: jest.fn() };
+  const locked = makeReservationRepositoryMock();
+  const repository = makeReservationRepositoryMock();
+  repository.roomIsActive.mockResolvedValue(true);
+  repository.hasConflict.mockResolvedValue(false);
   repository.withUserLock.mockImplementation(async (_userId, operation) => operation(locked));
   return { sut: new CreateReservationUsecase(repository, makeCacheMock()), repository, locked };
 }

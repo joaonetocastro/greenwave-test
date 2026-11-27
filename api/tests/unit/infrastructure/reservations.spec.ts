@@ -1,4 +1,4 @@
-import { makeCacheMock } from '../../utils/factories';
+import { makeCacheMock, makeReservationRepositoryMock } from '../../utils/factories';
 import { buildApp } from '../../../src/infrastructure/http/app';
 import { authenticate } from '../../../src/infrastructure/http/middlewares/authenticate';
 import { JwtTokenService } from '../../../src/infrastructure/cryptography/jwt-token-service';
@@ -6,14 +6,17 @@ import { UserRole } from '../../../src/domain/user';
 import { CancelReservationUsecase } from '../../../src/application/reservation/cancel-reservation';
 import { CreateReservationUsecase } from '../../../src/application/reservation/create-reservation';
 import { ListReservationsUsecase } from '../../../src/application/reservation/list-reservations';
-import { ReservationRepository } from '../../../src/application/ports/reservation-repository';
 import { makeHttpDependencies } from '../../utils/factories';
 
 const userId = '5e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8';
 const roomId = '6e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8';
 const input = { roomId, userId, startAt: new Date('2030-01-01T10:00:00Z'), endAt: new Date('2030-01-01T11:00:00Z') };
 function makeSut() {
-  const repo: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), listActiveIntervals: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), hasConflict: jest.fn().mockResolvedValue(false), create: jest.fn(), list: jest.fn().mockResolvedValue({ reservations: [], total: 0 }) };
+  const repo = makeReservationRepositoryMock();
+  repo.countFutureActive.mockResolvedValue(0);
+  repo.roomIsActive.mockResolvedValue(true);
+  repo.hasConflict.mockResolvedValue(false);
+  repo.list.mockResolvedValue({ reservations: [], total: 0 });
   repo.withUserLock.mockImplementation(async (_userId, operation) => operation(repo));
   const tokens = new JwtTokenService('secret-test');
   const app = buildApp({ ...makeHttpDependencies(), cancelReservation: new CancelReservationUsecase(repo, makeCacheMock()), createReservation: new CreateReservationUsecase(repo, makeCacheMock()), listReservations: new ListReservationsUsecase(repo), auth: authenticate(tokens) });

@@ -1,10 +1,9 @@
-import { makeCacheMock } from '../../utils/factories';
+import { makeCacheMock, makeReservationRepositoryMock } from '../../utils/factories';
 import { buildApp } from '../../../src/infrastructure/http/app';
 import { authenticate } from '../../../src/infrastructure/http/middlewares/authenticate';
 import { JwtTokenService } from '../../../src/infrastructure/cryptography/jwt-token-service';
 import { UserRole } from '../../../src/domain/user';
 import { RoomAvailabilityUsecase } from '../../../src/application/reservation/room-availability';
-import { ReservationRepository } from '../../../src/application/ports/reservation-repository';
 import { PrismaReservationRepository } from '../../../src/infrastructure/repositories/prisma-reservation-repository';
 import { PrismaClient } from '@prisma/client';
 import { makeHttpDependencies } from '../../utils/factories';
@@ -12,7 +11,10 @@ import { makeHttpDependencies } from '../../utils/factories';
 const roomId = '6e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8';
 const date = (value: string) => new Date(value);
 function makeSut() {
-  const repo: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), listActiveIntervals: jest.fn().mockResolvedValue([]), hasConflict: jest.fn(), create: jest.fn(), list: jest.fn() };
+  const repo = makeReservationRepositoryMock();
+  repo.countFutureActive.mockResolvedValue(0);
+  repo.roomIsActive.mockResolvedValue(true);
+  repo.listActiveIntervals.mockResolvedValue([]);
   repo.withUserLock.mockImplementation(async (_userId, operation) => operation(repo));
   const tokens = new JwtTokenService('secret-test');
   const app = buildApp({ ...makeHttpDependencies(), roomAvailability: new RoomAvailabilityUsecase(repo, makeCacheMock()), auth: authenticate(tokens) });

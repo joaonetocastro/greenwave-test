@@ -1,8 +1,8 @@
 import { RoomAvailabilityUsecase } from '../../../src/application/reservation/room-availability';
 import { CreateReservationUsecase } from '../../../src/application/reservation/create-reservation';
 import { CancelReservationUsecase } from '../../../src/application/reservation/cancel-reservation';
-import { ReservationRepository, Reservation } from '../../../src/application/ports/reservation-repository';
-import { makeCacheMock } from '../../utils/factories';
+import { Reservation } from '../../../src/application/ports/reservation-repository';
+import { makeCacheMock, makeReservationRepositoryMock } from '../../utils/factories';
 import { UserRole } from '../../../src/domain/user';
 import { logger } from '../../../src/shared/logger';
 
@@ -11,7 +11,14 @@ const day = '2030-01-01';
 const reservation: Reservation = { id: '5e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8', roomId, userId: 'user', startAt: new Date('2030-01-01T15:00:00Z'), endAt: new Date('2030-01-01T16:00:00Z'), status: 'ACTIVE', createdAt: new Date(), updatedAt: new Date() };
 function makeSut() {
   const cache = makeCacheMock();
-  const repo: jest.Mocked<ReservationRepository> = { findById: jest.fn().mockResolvedValue(reservation), cancelIfEligible: jest.fn().mockResolvedValue(true), roomIsActive: jest.fn().mockResolvedValue(true), listActiveIntervals: jest.fn().mockResolvedValue([]), hasConflict: jest.fn().mockResolvedValue(false), countFutureActive: jest.fn().mockResolvedValue(0), create: jest.fn().mockResolvedValue(reservation), withUserLock: jest.fn(), list: jest.fn() };
+  const repo = makeReservationRepositoryMock();
+  repo.findById.mockResolvedValue(reservation);
+  repo.cancelIfEligible.mockResolvedValue(true);
+  repo.roomIsActive.mockResolvedValue(true);
+  repo.listActiveIntervals.mockResolvedValue([]);
+  repo.hasConflict.mockResolvedValue(false);
+  repo.countFutureActive.mockResolvedValue(0);
+  repo.create.mockResolvedValue(reservation);
   repo.withUserLock.mockImplementation(async (_id, fn) => fn(repo));
   return { cache, repo };
 }
