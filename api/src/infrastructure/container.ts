@@ -1,3 +1,6 @@
+import { createRedisClient } from './redis/client';
+import { RedisCache } from './redis/redis-cache';
+import { loginThrottle } from './http/middlewares/login-throttle';
 import { CancelReservationUsecase } from '../application/reservation/cancel-reservation';
 import { RoomAvailabilityUsecase } from '../application/reservation/room-availability';
 import { PrismaReservationRepository } from './repositories/prisma-reservation-repository';
@@ -18,6 +21,9 @@ import { PrismaUserRepository } from './repositories/prisma-user-repository';
 
 export function createContainer() {
   const prisma = new PrismaClient();
+  const redis = createRedisClient(process.env.REDIS_URL ?? 'redis://localhost:6379');
+  const cache = new RedisCache(redis);
+  const throttle = loginThrottle(cache);
   const repository = new PrismaUserRepository(prisma);
   const passwordCrypt = new BcryptPasswordCrypt();
   const tokens = new JwtTokenService(process.env.JWT_SECRET ?? '');
@@ -33,9 +39,10 @@ export function createContainer() {
   const listReservations = new ListReservationsUsecase(reservationRepository);
   const roomAvailability = new RoomAvailabilityUsecase(reservationRepository);
   const auth = authenticate(tokens);
-  const app = buildApp({ checkDatabase: () => prisma.$queryRaw`SELECT 1`, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, cancelReservation, roomAvailability, auth });
+  const app = buildApp({ checkDatabase: () => prisma.$queryRaw`SELECT 1`, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, cancelReservation, roomAvailability, auth, throttle });
 
-  app.addHook('onClose', async () => { await prisma.$disconnect(); });
+  app.addHook('onReady', async () => { await redis.connect(); });
+  app.addHook('onClose', async () => { await prisma.$disconnect(); redis.disconnect(); });
 
   return { app, createUser, loginUser };
 }

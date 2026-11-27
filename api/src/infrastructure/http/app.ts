@@ -1,3 +1,4 @@
+import { loginThrottle } from './middlewares/login-throttle';
 import { CancelReservationUsecase } from '../../application/reservation/cancel-reservation';
 import { RoomAvailabilityUsecase } from '../../application/reservation/room-availability';
 import { CreateReservationUsecase } from '../../application/reservation/create-reservation';
@@ -24,8 +25,9 @@ import { userRoutes } from './routes/users';
 import { LoginUserUseCase } from '../../application/user/login-user';
 import { CreateUserUsecase } from '../../application/user/create-user';
 
-export function buildApp({ checkDatabase, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, cancelReservation, roomAvailability, auth }: {
+export function buildApp({ checkDatabase, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, cancelReservation, roomAvailability, auth, throttle }: {
   checkDatabase: () => Promise<unknown>;
+  throttle: ReturnType<typeof loginThrottle>;
   createUser: Pick<CreateUserUsecase, 'execute'>;
   loginUser: Pick<LoginUserUseCase, 'execute'>;
   createRoom: Pick<CreateRoomUsecase, 'execute'>;
@@ -51,7 +53,7 @@ export function buildApp({ checkDatabase, createUser, loginUser, createRoom, upd
   app.register(swaggerUI, { routePrefix: '/docs' });
 
   app.register(healthRoutes, { checkDatabase });
-  app.register(userRoutes, { createUser, loginUser });
+  app.register(userRoutes, { createUser, loginUser, throttle });
   app.register(reservationRoutes, { createReservation, listReservations, cancelReservation, auth });
   app.register(roomRoutes, { createRoom, updateRoom, listRooms, roomAvailability, auth });
   return app;

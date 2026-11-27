@@ -10,14 +10,14 @@ Na pasta `api`, execute:
 docker compose up --build
 ```
 
-O Compose carrega as variáveis de `.env.dev` e usa o hostname `postgres` para a conexão entre contêineres. Ele aguarda o PostgreSQL ficar disponível, instala as dependências com `npm ci`, gera o cliente Prisma e aplica as migrações existentes antes de iniciar a API; se a aplicação das migrações falhar, a API não inicia. A API estará disponível em `http://localhost:3000`. Alterações em `src` reiniciam o servidor automaticamente. Após alterar dependências, o schema ou as migrações do Prisma, reinicie a API com `docker compose up -d --force-recreate api` para instalar as dependências, gerar o cliente e aplicar as migrações novamente. Para encerrar, execute `docker compose down`. Os dados do PostgreSQL ficam em um volume Docker.
+O Compose inicia também o Redis para limitar tentativas de login. O Compose carrega as variáveis de `.env.dev` e usa o hostname `postgres` para a conexão entre contêineres. Ele aguarda o PostgreSQL ficar disponível, instala as dependências com `npm ci`, gera o cliente Prisma e aplica as migrações existentes antes de iniciar a API; se a aplicação das migrações falhar, a API não inicia. A API estará disponível em `http://localhost:3000`. Alterações em `src` reiniciam o servidor automaticamente. Após alterar dependências, o schema ou as migrações do Prisma, reinicie a API com `docker compose up -d --force-recreate api` para instalar as dependências, gerar o cliente e aplicar as migrações novamente. Para encerrar, execute `docker compose down`. Os dados do PostgreSQL ficam em um volume Docker.
 
 ## Executar localmente
 
-Requisitos: Node.js 24.9 ou superior, npm e PostgreSQL. O arquivo `.env.dev` versionado contém credenciais e `JWT_SECRET` apenas para desenvolvimento local; em outros ambientes, defina um segredo privado e forte. Para iniciar apenas o banco pelo Docker e executar a API localmente:
+Requisitos: Node.js 24.9 ou superior, npm, PostgreSQL e Redis. O arquivo `.env.dev` versionado contém credenciais e `JWT_SECRET` apenas para desenvolvimento local; em outros ambientes, defina um segredo privado e forte. Para iniciar apenas o banco pelo Docker e executar a API localmente:
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres redis
 npm ci
 npm run prisma:generate
 npm run dev
@@ -61,7 +61,7 @@ Cada resposta HTTP, exceto as rotas de healthcheck, gera um log em nível `info`
 
 - Documentação OpenAPI (Swagger UI): http://localhost:3000/docs
 - Especificação OpenAPI em JSON: http://localhost:3000/docs/json
-- `POST /login`: autentica com `username` e `password` e retorna um JWT válido por três dias.
+- `POST /login`: autentica com `username` e `password` e retorna um JWT válido por três dias. Tentativas com corpo válido (inclusive logins bem-sucedidos) são limitadas a 10 por IP e 5 por username em janelas independentes de 1 minuto a partir da primeira tentativa. Ao exceder um limite, retorna 429 com `Retry-After`; se o Redis estiver indisponível, retorna 503. O IP é o da conexão, pois o Fastify não confia em cabeçalhos de proxy por padrão. O incremento e a configuração inicial da expiração usam uma transação Redis para cada contador. Um contador existente sem expiração é reiniciado em uma operação separada.
 - `POST /users`: cria um usuário com `username`, `password` e `role` opcional (`COMMON_USER` ou `ADMIN`) no corpo JSON; o padrão é `COMMON_USER`.
 - `GET /rooms?limit=10&offset=0`: lista salas (incluindo inativas), com paginação; requer autenticação.
 - `GET /rooms/:id/availability?day=2030-01-01`: retorna intervalos livres entre 07:00 e 20:00 no dia informado, no fuso `America/Sao_Paulo`, sem dados dos usuários; requer autenticação. Salas inativas retornam `active: false` e lista vazia; salas inexistentes retornam 404. Os intervalos incluem `startAt` e excluem `endAt`.

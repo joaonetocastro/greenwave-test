@@ -22,6 +22,7 @@ export function makeTokenServiceMock(): jest.Mocked<TokenService> {
 
 export function makeHttpDependencies() {
   return {
+    throttle: jest.fn(async () => {}),
     roomAvailability: { execute: jest.fn() },
     cancelReservation: { execute: jest.fn() },
     createReservation: { execute: jest.fn() },

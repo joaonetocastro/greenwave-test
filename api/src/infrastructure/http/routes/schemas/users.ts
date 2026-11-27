@@ -25,5 +25,5 @@ export const loginSchema = {
   tags: ['User'],
   description: 'Autentica um usuário',
   body: loginBody,
-  response: { 200: z.object({ token: z.string() }), 400: errorResponse, 401: errorResponse, 500: errorResponse },
+  response: { 200: z.object({ token: z.string() }), 400: errorResponse, 401: errorResponse, 429: errorResponse, 500: errorResponse, 503: errorResponse },
 };
