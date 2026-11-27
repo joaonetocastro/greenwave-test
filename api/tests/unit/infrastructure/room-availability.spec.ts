@@ -11,7 +11,7 @@ import { makeHttpDependencies } from '../../utils/factories';
 const roomId = '6e1c5b05-b3f5-4ed2-a7f6-54535ce72fe8';
 const date = (value: string) => new Date(value);
 function makeSut() {
-  const repo: jest.Mocked<ReservationRepository> = { countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), listActiveIntervals: jest.fn().mockResolvedValue([]), hasConflict: jest.fn(), create: jest.fn(), list: jest.fn() };
+  const repo: jest.Mocked<ReservationRepository> = { findById: jest.fn(), cancelIfEligible: jest.fn(), countFutureActive: jest.fn().mockResolvedValue(0), withUserLock: jest.fn(), roomIsActive: jest.fn().mockResolvedValue(true), listActiveIntervals: jest.fn().mockResolvedValue([]), hasConflict: jest.fn(), create: jest.fn(), list: jest.fn() };
   repo.withUserLock.mockImplementation(async (_userId, operation) => operation(repo));
   const tokens = new JwtTokenService('secret-test');
   const app = buildApp({ ...makeHttpDependencies(), roomAvailability: new RoomAvailabilityUsecase(repo), auth: authenticate(tokens) });

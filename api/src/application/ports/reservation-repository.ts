@@ -5,6 +5,8 @@ export interface Reservation extends ReservationInput { id: string; status: 'ACT
 export type ReservationWithRoom = Reservation & { room: Room & { createdAt: Date; updatedAt: Date } };
 export interface ReservationFilters { roomId?: string; userId?: string; startAt?: Date; endAt?: Date; limit: number; offset: number }
 export interface ReservationRepository {
+  findById(id: string): Promise<Reservation | null>;
+  cancelIfEligible(id: string, earliestStart: Date): Promise<boolean>;
   roomIsActive(id: string): Promise<boolean | null>;
   listActiveIntervals(roomId: string, startAt: Date, endAt: Date): Promise<{ startAt: Date; endAt: Date }[]>;
   hasConflict(input: ReservationInput): Promise<boolean>;

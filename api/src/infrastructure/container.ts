@@ -1,3 +1,4 @@
+import { CancelReservationUsecase } from '../application/reservation/cancel-reservation';
 import { RoomAvailabilityUsecase } from '../application/reservation/room-availability';
 import { PrismaReservationRepository } from './repositories/prisma-reservation-repository';
 import { CreateReservationUsecase } from '../application/reservation/create-reservation';
@@ -28,10 +29,11 @@ export function createContainer() {
   const listRooms = new ListRoomsUsecase(roomRepository);
   const reservationRepository = new PrismaReservationRepository(prisma);
   const createReservation = new CreateReservationUsecase(reservationRepository);
+  const cancelReservation = new CancelReservationUsecase(reservationRepository);
   const listReservations = new ListReservationsUsecase(reservationRepository);
   const roomAvailability = new RoomAvailabilityUsecase(reservationRepository);
   const auth = authenticate(tokens);
-  const app = buildApp({ checkDatabase: () => prisma.$queryRaw`SELECT 1`, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, roomAvailability, auth });
+  const app = buildApp({ checkDatabase: () => prisma.$queryRaw`SELECT 1`, createUser, loginUser, createRoom, updateRoom, listRooms, createReservation, listReservations, cancelReservation, roomAvailability, auth });
 
   app.addHook('onClose', async () => { await prisma.$disconnect(); });
 

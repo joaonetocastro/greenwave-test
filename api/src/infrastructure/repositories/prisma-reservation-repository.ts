@@ -4,6 +4,11 @@ import { ConflictError } from '../../shared/errors';
 
 export class PrismaReservationRepository implements ReservationRepository {
   constructor(private readonly prisma: PrismaClient | Prisma.TransactionClient) {}
+  async findById(id: string) { return this.prisma.reservation.findUnique({ where: { id } }); }
+  async cancelIfEligible(id: string, earliestStart: Date) {
+    const result = await this.prisma.reservation.updateMany({ where: { id, status: 'ACTIVE', startAt: { gte: earliestStart } }, data: { status: 'CANCELLED' } });
+    return result.count === 1;
+  }
   async roomIsActive(id: string) {
     const room = await this.prisma.room.findUnique({ where: { id }, select: { active: true } });
     return room?.active ?? null;
