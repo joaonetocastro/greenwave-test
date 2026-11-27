@@ -25,6 +25,14 @@ O Zod é usado para facilitar a validação e a geração da documentação Open
 - A geração automática da documentação OpenAPI com Zod facilita manter os contratos documentados, mas traz duas camadas de validação: nos schemas HTTP e na aplicação.
 - A constraint de sobreposição transfere parte da responsabilidade por uma regra de negócio para o PostgreSQL. A escolha usa um recurso prático do banco para garantir a regra mesmo sob concorrência.
 
+## Pipeline e deploy GitOps
+
+A pipeline do GitHub Actions instala as dependências, executa os testes unitários e compila a API; para o frontend, instala as dependências e executa a compilação. Em alterações na `main`, após essas verificações, ela publica as imagens da API e do frontend no GitHub Container Registry (GHCR), com tags associadas ao commit.
+
+O deploy segue o modelo GitOps: a pipeline atualiza as tags no repositório de configuração, valida os manifests com Kustomize e publica a alteração na `main` desse repositório. O Argo CD acompanha o estado declarado e sincroniza os recursos no cluster. Ele roda em um K3s hospedado em uma VPS pessoal, usando recursos e padrões do Kubernetes.
+
+Os dados sensíveis da API ficam no Vault e são disponibilizados ao cluster pelo External Secrets. Configurações não sensíveis, como o endereço interno da API usado pelo frontend, ficam em ConfigMaps.
+
 ## Uso de inteligência artificial
 
 Utilizei inteligência artificial para gerar grande parte do código. Minha atuação se concentrou na escolha das tecnologias e dos padrões de código, na revisão do código gerado, na qualidade da solução, no planejamento da pipeline e na análise de problemas complexos, como a concorrência entre reservas, incluindo a decisão sobre a estratégia a utilizar.
