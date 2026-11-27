@@ -1,6 +1,42 @@
-# Greenwave API
+# Greenwave — Sala Livre
 
 API inicial em Fastify e TypeScript, com PostgreSQL, Prisma, logs JSON via Winston e documentação OpenAPI.
+
+## Aplicação publicada
+
+- Frontend: https://greenwave.joaonetoc.com.br/
+- API: https://greenwave-api.joaonetoc.com.br/
+- Documentação da API (Swagger): https://greenwave-api.joaonetoc.com.br/docs/
+
+## Decisões de arquitetura
+
+A aplicação segue uma arquitetura hexagonal, escolhida pela flexibilidade e facilidade de manutenção. Ela favorece a aplicação de princípios como inversão e injeção de dependências: os casos de uso dependem de portas, enquanto a infraestrutura fornece os adaptadores.
+
+O PostgreSQL foi escolhido por ser um banco relacional capaz de suportar cargas consideráveis antes de exigir estratégias adicionais, como escala horizontal ou ajustes finos de desempenho. O Prisma simplifica o acesso ao banco, é amplamente adotado e inclui uma ferramenta de migrations. O Redis foi escolhido para o cache de disponibilidade por ser uma solução amplamente adotada no mercado.
+
+O Zod é usado para facilitar a validação e a geração da documentação OpenAPI. Para manter a camada de aplicação desacoplada de bibliotecas externas de validação, foram criadas funções genéricas que encapsulam seu uso.
+
+## Trade-offs
+
+- A arquitetura hexagonal pode ser mais difícil de entender para desenvolvedores menos experientes; em contrapartida, a separação de responsabilidades facilita testes e manutenção.
+- A camada `shared` não é uma parte obrigatória da arquitetura hexagonal. Ela foi introduzida para reunir conceitos comuns, como erros e validações, que não pertencem necessariamente ao núcleo da aplicação.
+- A geração automática da documentação OpenAPI com Zod facilita manter os contratos documentados, mas traz duas camadas de validação: nos schemas HTTP e na aplicação.
+- A constraint de sobreposição transfere parte da responsabilidade por uma regra de negócio para o PostgreSQL. A escolha usa um recurso prático do banco para garantir a regra mesmo sob concorrência.
+
+## Uso de inteligência artificial
+
+Utilizei inteligência artificial para gerar grande parte do código. Minha atuação se concentrou na escolha das tecnologias e dos padrões de código, na revisão do código gerado, na qualidade da solução, no planejamento da pipeline e na análise de problemas complexos, como a concorrência entre reservas, incluindo a decisão sobre a estratégia a utilizar.
+
+Também criei skills e o arquivo `AGENTS.md` para orientar a geração de código, melhorar sua assertividade e facilitar a entrada de novos desenvolvedores no projeto.
+
+## Decisão sobre ambiguidade
+
+Os horários de funcionamento e de disponibilidade usam o fuso de Brasília (`America/Sao_Paulo`).
+
+## Próximos passos
+
+- Criar testes ponta a ponta que percorram o fluxo da aplicação desde a entrada dos dados até o banco de dados e os serviços externos.
+- Executar testes de carga para identificar gargalos.
 
 ## Executar com Docker
 
@@ -21,6 +57,7 @@ docker compose up -d postgres redis
 cd api
 npm ci
 npm run prisma:generate
+node --env-file=.env.dev node_modules/prisma/build/index.js migrate deploy
 npm run dev
 ```
 
@@ -43,6 +80,8 @@ Com a API no Docker, execute `docker compose exec api npm run seed` na raiz do r
 O seed não apaga nem altera registros existentes: usa identificadores fixos e uma transação. Executá-lo novamente não duplica nem restaura os exemplos já existentes; as datas das reservas são definidas apenas na criação. Se houver conflito com dados já cadastrados, a transação falha sem aplicar parcialmente o seed.
 
 ## Testes
+
+Na pasta `api`, execute:
 
 ```bash
 npm test
@@ -77,7 +116,7 @@ Cada resposta HTTP, exceto as rotas de healthcheck, gera um log em nível `info`
 
 Nas rotas de salas, envie `Authorization: Bearer <token>` usando o JWT retornado pelo login. Para cadastrar um `ADMIN`, envie um token de administrador no cabeçalho de autorização.
 
-O projeto separa `src/application`, `src/domain` e `src/infrastructure`. O servidor HTTP, as rotas e o espaço para middlewares ficam em `src/infrastructure/http`. A criação de usuário utiliza o repositório Prisma e armazena a senha como hash bcrypt.
+A API separa `api/src/application`, `api/src/domain` e `api/src/infrastructure`. O servidor HTTP, as rotas e os middlewares ficam em `api/src/infrastructure/http`. A criação de usuário utiliza o repositório Prisma e armazena a senha como hash bcrypt.
 
 ### Reservas
 
