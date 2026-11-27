@@ -20,3 +20,14 @@ it('bloqueia o usuário e fornece contagem e criação na mesma transação', as
   expect(transaction.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(transaction.reservation.count.mock.invocationCallOrder[0]);
   expect(transaction.reservation.count.mock.invocationCallOrder[0]).toBeLessThan(transaction.reservation.create.mock.invocationCallOrder[0]);
 });
+
+it('propaga falha do banco ao contar reservas e não tenta criar', async () => {
+  const { sut, transaction } = makeSut();
+  const error = new Error('Falha ao consultar reservas');
+  transaction.reservation.count.mockRejectedValue(error);
+  await expect(sut.withUserLock(input.userId, async (repository) => {
+    await repository.countFutureActive(input.userId, new Date());
+    return repository.create(input);
+  })).rejects.toBe(error);
+  expect(transaction.reservation.create).not.toHaveBeenCalled();
+});
