@@ -7,6 +7,8 @@ API inicial em Fastify e TypeScript, com PostgreSQL, Prisma, logs JSON via Winst
 - Frontend: https://greenwave.joaonetoc.com.br/
 - API: https://greenwave-api.joaonetoc.com.br/
 - Documentação da API (Swagger): https://greenwave-api.joaonetoc.com.br/docs/
+- Usuário: admin
+- Senha: admin
 
 ## Decisões de arquitetura
 
